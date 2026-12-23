@@ -32,6 +32,8 @@ window.__I18N_DICTS__['zh-CN'] = {
     "Recenter Cam": "视角归位",
     "EFFECTS: ON": "特效：开",
     "EFFECTS: OFF": "特效：关",
+    "UPGRADE LINKS: ON": "升级连线：开",
+    "UPGRADE LINKS: OFF": "升级连线：关",
 
     /* ================= 设置：购买与记数 ================= */
     "Buy Mode & Notation": "购买与记数",
@@ -318,6 +320,15 @@ window.__I18N_DICTS__['zh-CN'] = {
     "oh yes": "噢耶",
     "Double time warp point gain.": "时间扭曲的点数收益翻倍。",
 
+    /* ---- 2026-12 上游新增：打地鼠货币 / 升级连线 UI / 底板装饰 ---- */
+    "Moles": "鼹鼠",
+    "Whack-a-mole baseplate": "打地鼠底板",
+    "Link & Reset Indicator Colors": "连线与重置指示颜色",
+    "UPGRADE LINKS": "升级连线",
+    "RESET HIGHLIGHTS": "重置高亮",
+    "Upgrade link color": "升级连线颜色",
+    "Reset hover indicator color": "重置悬停指示颜色",
+
 };
 
 /* 正则规则：处理运行时拼接、无法用固定键覆盖的文案 */
@@ -447,7 +458,7 @@ window.__I18N_RULES__ = [
      *   "Time: Day, +1, +0"  "+5% chance per tick up to 10"  "12 seconds -> /5"  "3s left"
      * 因为是拼接产物，固定词条对不上，只能在这里逐段替换。必须放在规则表最后，避免抢先命中。 */
     [
-        /(seconds|% chance|void consumed|max power|max customers|max stars|max boost|Time left|Effect time|s left|luck|cost| raw|AUTO|Time: (?:Day|Dusk|Night|Dawn)|another -|apology accepted|never forgive|yay!|get: |\(WIP\)|<- new content|to min random|to V77s boost|Go outside|Open a weather forecast|->|\d+s\b|\/lvl\b)/,
+        /(seconds|% chance|void consumed|max power|max customers|max stars|max boost|Time left|Effect time|s left|luck|cost| raw|AUTO|Time: (?:Day|Dusk|Night|Dawn)|another -|apology accepted|never forgive|yay!|get: |\(WIP\)|<- new content|to min random|to V77s boost|Go outside|Open a weather forecast|Whack for|Eternally whackable|Single whacks only|Multiplication whackable|effect duration|condition now|on claim|appearance chance|hide time|moles on whack|->|\d+s\b|\/lvl\b)/,
         function (m) {
             return m.input
                 .replace(/^Time: (Day|Dusk|Night|Dawn)/, function (x, k) {
@@ -492,6 +503,28 @@ window.__I18N_RULES__ = [
                 .replace(/([+\-]?[\d.,]+(?:[eE][+\-]?\d+)?[A-Za-z]?) raw\b/g, '$1 原始')
                 .replace(/\bAUTO\b/g, '自动')
                 .replace(/Unlock weather baseplate \(WIP\)/, '解锁天气底板（开发中）')
+                /* ---- 2026-12 新增：打地鼠底板 / 法力 / 虚空 / Omega 摘要 ---- */
+                .replace(/^Whack for ([\d.,A-Za-z]+) moles unaffected by upgrades$/, function (x, n) {
+                    var amt = n === '1 million' ? '100 万只鼹鼠' :
+                        (n.charAt(0) === 'x' ? '鼹鼠 ' + n : n + ' 只鼹鼠');
+                    return '敲得 ' + amt + '（不受升级影响）';
+                })
+                .replace(/^Whack for ([\d.,A-Za-z]+) moles?$/, '敲得 $1 只鼹鼠')
+                .replace(/^Eternally whackable$/, '永久可敲')
+                .replace(/^Single whacks only$/, '仅能敲一次')
+                .replace(/^Multiplication whackable$/, '可倍率敲击')
+                .replace(/^\+([\d.,A-Za-z]+) and \+([\d.,A-Za-z]+)% moles on whack$/, '敲击 +$1 且 +$2% 鼹鼠')
+                .replace(/^\+([\d.,A-Za-z]+) moles on whack$/, '敲击 +$1 只鼹鼠')
+                .replace(/^\+([\d.,A-Za-z]+)% moles on whack$/, '敲击 +$1% 鼹鼠')
+                .replace(/^\+([\d.,A-Za-z]+)% appearance chance$/, '出现概率 +$1%')
+                .replace(/^-([\d.,A-Za-z]+)% hide time$/, '隐藏时间 -$1%')
+                .replace(/^x([\d.,A-Za-z]+) mole appearance chance$/, '鼹鼠出现概率 x$1')
+                .replace(/^x([\d.,A-Za-z]+) moles on whack$/, '敲击鼹鼠 x$1')
+                .replace(/^\+([\d.,A-Za-z]+) to effect duration$/, '效果时长 +$1 秒')
+                .replace(/condition now: <= ([\d.,A-Za-z]+) mana/g, '当前条件：≤ $1 法力')
+                .replace(/^\/([\d.,A-Za-z]+) to cost, time calculated = ([\d.,A-Za-z]+)s$/, '成本 /$1，计时 = $2 秒')
+                .replace(/^\/([\d.,A-Za-z]+) to cost$/, '成本 /$1')
+                .replace(/gain is ([\d.,A-Za-z]+) on claim, ([\d.,A-Za-z]+) cooldown/g, '领取获得 $1，冷却 $2 秒')
                 .replace(/<- new content/, '← 新内容')
                 .replace(/another -/, '另一个 -')
                 .replace(/apology accepted/, '接受道歉')
@@ -500,7 +533,7 @@ window.__I18N_RULES__ = [
                 .replace(/yay!/, '耶！')
                 .replace(/^get: /, '获得：')
                 .replace(/\(WIP\)/, '（开发中）')
-                .replace(/([\d.,]+(?:[KMBTQ]|Qa|Qi|Sx|Sp|Oc|No|Dc)?)s\b/g, '$1 秒')      // 兜底："30s" / "1.00Ts" → "30 秒"，前面的专有片段已先处理
+                .replace(/([+\-]?(?:NaN|[\d.,]+)(?:[KMBTQ]|Qa|Qi|Sx|Sp|Oc|No|Dc)?)s\b/g, '$1 秒')      // 兜底："30s" / "+0.04s" / "1.00Ts" → "… 秒"，前面的专有片段已先处理
                 .replace(/, /g, '，');                  // 拼接用的半角逗号统一成全角
         }
     ],

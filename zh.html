@@ -299,6 +299,7 @@
                         </div>
                         <button id="btn-recenter" class="w-full px-2.5 py-1.5 bg-zinc-950 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition flex items-center justify-between text-[11px] rounded-none"><span>Recenter Cam</span><i data-lucide="crosshair" class="w-3.5 h-3.5 text-zinc-400"></i></button>
                         <button id="btn-toggle-effects" class="w-full px-2.5 py-1.5 bg-zinc-950 hover:bg-zinc-800 text-cyan-400 border border-zinc-800 transition text-left font-bold text-[11px] rounded-none"><span id="effects-mode-label">EFFECTS: ON</span></button>
+                        <button id="btn-toggle-upgrade-links" class="w-full px-2.5 py-1.5 bg-zinc-950 hover:bg-zinc-800 text-yellow-400 border border-zinc-800 transition text-left font-bold text-[11px] rounded-none"><span id="upgrade-links-mode-label">UPGRADE LINKS: ON</span></button>
                     </div>
                     <!-- SECTION: Buy Mode & Notation -->
                     <div id="section-prefs" class="flex flex-col gap-1 pt-1 border-t border-zinc-800">
@@ -341,6 +342,18 @@
                     <div id="section-currency" class="flex flex-col gap-1 pt-1 border-t border-zinc-800">
                         <div class="text-[9px] font-bold text-zinc-500 tracking-wider px-1 mb-0.5 uppercase">Currencies <span class="text-[8px] font-normal text-zinc-600">(eye to hide, arrows to reorder)</span></div>
                         <div id="currency-toggles-list" class="flex flex-col gap-0.5 max-h-48 overflow-y-auto"></div>
+                    </div>
+                    <!-- SECTION: Link & Reset Colors -->
+                    <div id="section-link-colors" class="flex flex-col gap-1 pt-1 border-t border-zinc-800">
+                        <div class="text-[9px] font-bold text-zinc-500 tracking-wider px-1 mb-0.5 uppercase">Link &amp; Reset Indicator Colors</div>
+                        <label class="flex items-center justify-between gap-2 w-full px-2.5 py-1.5 bg-zinc-950 border border-zinc-800 text-zinc-300 text-[11px]">
+                            <span class="font-bold text-zinc-400">UPGRADE LINKS</span>
+                            <input type="color" id="upgrade-link-color" value="#facc15" class="w-7 h-5 bg-transparent border-0 cursor-pointer" title="Upgrade link color">
+                        </label>
+                        <label class="flex items-center justify-between gap-2 w-full px-2.5 py-1.5 bg-zinc-950 border border-zinc-800 text-zinc-300 text-[11px]">
+                            <span class="font-bold text-zinc-400">RESET HIGHLIGHTS</span>
+                            <input type="color" id="reset-indicator-color" value="#ef4444" class="w-7 h-5 bg-transparent border-0 cursor-pointer" title="Reset hover indicator color">
+                        </label>
                     </div>
                     <!-- SECTION: News Ticker -->
                     <div id="section-news" class="flex flex-col gap-1 pt-1 border-t border-zinc-800">
@@ -604,6 +617,8 @@ const OFFLINE_EXCLUDED_CURRENCIES = new Set([
             { type: 'text', coords: [2.5, -7.5], text: 'Infinity baseplate', alignment: 'Bottom-left', color: '#d1d0d0', fontSize: 28, opacity: 0.9, requirements: ['+BU1'] },
             { type: 'rect', coords: [7.5, -7.5], width: 800, height: 800, fillColor: '#63f7b4', fillOpacity: 0.35, strokeColor: '#63f7b4', strokeOpacity: 0.9, strokeWidth: 2, requirements: ['+B21'] },
             { type: 'text', coords: [7.5, -7.5], text: 'Timewall baseplate', alignment: 'Bottom-left', color: '#63f7b4', fontSize: 28, opacity: 0.3, requirements: ['+B21'] },
+            { type: 'rect', coords: [7.5, -12.5], width: 800, height: 800, fillColor: '#d35734', fillOpacity: 0.35, strokeColor: '#d35734', strokeOpacity: 0.9, strokeWidth: 2, requirements: ['*B22'] },
+            { type: 'text', coords: [7.5, -12.5], text: 'Whack-a-mole baseplate', alignment: 'Bottom-left', color: '#e37754', fontSize: 28, opacity: 0.6, requirements: ['+BU12'] },
             { type: 'text', coords: [2.5, -12.5], text: 'Token baseplate', alignment: 'Bottom-left', color: '#ce8946', fontSize: 28, opacity: 0.9, requirements: ['+BU5'] },
             { type: 'text', coords: [2.5, -17.5], text: 'Clip baseplate', alignment: 'Bottom-left', color: '#ce8946', fontSize: 28, opacity: 0.9, requirements: ['+BU6'] },
             { type: 'text', coords: [-2.5, 2.5], text: 'Research baseplate', alignment: 'Bottom-left', color: 'lightblue', fontSize: 28, opacity: 0.9, requirements: ['R1'] },
@@ -1244,13 +1259,14 @@ long_longs: { id: 'long_longs', name: 'long longs', color: 'text-[#ff7fff]', fil
         solar: { id:'solar', name: 'Solar weather', color: 'text-[#FFC42E]', fillBg: 'rgba(255,196,46,0.2)' },
         breezy: { id:'breezy', name: 'Breezy weather', color: 'text-[#7CE2BC]', fillBg: 'rgba(124,226,188,0.2)' },
         foggy: { id:'foggy', name: 'Foggy weather', color: 'text-[#96A0B2]', fillBg: 'rgba(150,160,178,0.2)' },
+        moles: { id:'moles', name: 'Moles', color: 'text-[#AC4D4F]', fillBg: 'rgba(224,77,55,0.2)' },
     
     };
 // ==================== GAME STATE ====================
         // CRITICAL: _fresh flag prevents saveGame from overwriting a real save before loadGame completes.
         // ANY code that touches gameState before window.onload must NOT call saveGame.
         // This _fresh flag is removed by loadGame ONLY after successful load.
-        let gameState = { _fresh: true, currencies: { P: 0, PR: 0, QT: 0, T: 0, D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0, D7: 0, D8: 0 }, discoveredCurrencies: ['P'], currencyOrder: ['P'], hiddenCurrencies: [], userHiddenCurrencies: [], levels: {}, upgradeTimes: {}, unlockedDecorations: [], camera: { panX: 0, panY: 0, scale: 1 }, soundMuted: false, showEffects: true, buyMode: 1, skipResetConfirm: {}, paused: false, currencyFontSize: 11, offlineTimestamp: Date.now(), hotkeyBindings: null, notation: 'standard', challengeCompletions: {}, activeChallenge: null, announcedUpgrades: {}, _localUpgradeDone: false, firstUpgradeNotified: false,    };
+        let gameState = { _fresh: true, currencies: { P: 0, PR: 0, QT: 0, T: 0, D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0, D7: 0, D8: 0 }, discoveredCurrencies: ['P'], currencyOrder: ['P'], hiddenCurrencies: [], userHiddenCurrencies: [], levels: {}, upgradeTimes: {}, unlockedDecorations: [], camera: { panX: 0, panY: 0, scale: 1 }, soundMuted: false, showEffects: true, showUpgradeLinks: true, upgradeLinkColor: '#facc15', resetIndicatorColor: '#ef4444', buyMode: 1, skipResetConfirm: {}, paused: false, currencyFontSize: 11, offlineTimestamp: Date.now(), hotkeyBindings: null, notation: 'standard', challengeCompletions: {}, activeChallenge: null, announcedUpgrades: {}, _localUpgradeDone: false, firstUpgradeNotified: false,    };
 // Always ensure P is a valid number (defence against undefined save corruption)
 if (typeof gameState.currencies.P !== 'number' || isNaN(gameState.currencies.P)) gameState.currencies.P = 0;
         let displayLevels = {},
@@ -2215,12 +2231,17 @@ const CHALLENGE_NODES = [
     { id: 'CM06', type: 'upgrade', code: 'CM06', name: 'more mana', coords: [49, 4], reqs: [[48,4]], borderColor: 'green', desc: '+0.01 mana/s.', effects: [{ type: 'base_gain', currency: 'mana', formula: (lvl) => 0.01*lvl }], costCurrency: 'magenta', costFormula: (lvl) => 5000*Math.pow(1.08,Math.pow(lvl, 0.85))-4000, maxLevel: 40 },
     { id: 'CM07', type: 'upgrade', code: 'CM07', name: 'mana mana', coords: [50, 4], reqs: [[49,4]], borderColor: 'green', desc: 'mana slightly boost itself. additional boost cap per level', effects: [{ type: 'currency_mult', currency: 'mana', formula: (lvl) => Math.min(1.5+0.05*lvl, Math.pow(getCurr('mana')/10+1,0.5)) }, {type: 'display', currency: 'mana', formula: (lvl)=>'max boost: '+formatNum(1.5+0.05*lvl)+' at '+formatNum((Math.pow(1.5+0.05*lvl, 2)-1)*10)+' mana'}], costCurrency: 'magenta', costFormula: (lvl) => 25000*Math.pow(1.2,Math.pow(lvl, 0.8))-(20000*(lvl>=1)), maxLevel: 40 },
     { id: 'CM08', type: 'upgrade', code: 'CM08', name: 'do it more makes it better', coords: [51, 4], reqs: [[50,4]], borderColor: 'green', desc: 'boost mana based on first skill activations', effects: [{ type: 'currency_mult', currency: 'mana', formula: (lvl) => 1.2+0.075*Math.pow(Math.log2(getLevel('CMN01')/32+1),2.8) }], costCurrency: 'magenta', costFormula: (lvl) => 50000, maxLevel: 1 },
-    { id: 'CM09', type: 'upgrade', code: 'CM09', name: 'need some mana?', coords: [52, 4], reqs: [[51,4]], borderColor: 'green', desc: '+10 mana on perchase per level [given over 0.2s]. note the cost goes up', effects: [{ type: 'base_gain_raw', currency: 'mana', formula: (lvl) => 50*(getTime('CM09')<=0.2) }], costCurrency: 'magenta', costFormula: (lvl) => 10000*Math.pow(1.25,Math.pow(lvl, 0.75))-7500, maxLevel: 200 },
-    { id: 'CM10', type: 'upgrade', code: 'CM10', name: 'i mean... why not?', coords: [52, 3], reqs: [[52,4]], borderColor: 'green', desc: '+1% mana additive per level. note that this costs mana.', effects: [{ type: 'currency_mult', currency: 'magenta', formula: (lvl) => 1+0.01*lvl }], costCurrency: 'mana', costFormula: (lvl) => (0.2+0.05*lvl)*Math.pow(1.2, Math.pow(Math.floor(lvl/10),0.7)), maxLevel: 400 },
+    { id: 'CM09', type: 'upgrade', code: 'CM09', name: 'need some mana?', coords: [52, 4], reqs: [[51,4]], borderColor: 'green', desc: '+10 mana on perchase per level. note the cost goes up', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.mana += 10;} }], costCurrency: 'magenta', costFormula: (lvl) => 10000*Math.pow(1.25,Math.pow(lvl, 0.75))-7500, maxLevel: 200 },
+    { id: 'CM10', type: 'upgrade', code: 'CM10', name: 'i mean... why not?', coords: [52, 3], reqs: [[52,4]], borderColor: 'green', desc: '+1% magenta additive per level. note that this costs mana.', effects: [{ type: 'currency_mult', currency: 'magenta', formula: (lvl) => 1+0.01*lvl }], costCurrency: 'mana', costFormula: (lvl) => (0.2+0.05*lvl)*Math.pow(1.2, Math.pow(Math.floor(lvl/10),0.7)), maxLevel: 400 },
+    { id: 'CM11', type: 'upgrade', code: 'CM11', name: 'double booster is back', coords: [49, 5], reqs: [[49,4]], borderColor: 'green', desc: 'x1.05 megenta, x1.02 mana/lvl.', effects: [{ type: 'currency_mult', currency: 'magenta', formula: (lvl) => Math.pow(1.05, lvl) },{ type: 'currency_mult', currency: 'mana', formula: (lvl) => Math.pow(1.02, lvl) }], costCurrency: 'magenta', costFormula: (lvl) => 125000*Math.pow(1.1,Math.pow(lvl, 0.85))-125000*(lvl!=0), maxLevel: 60 },
+    { id: 'CM12', type: 'upgrade', code: 'CM12', name: 'enhance 1', coords: [48, 5], reqs: [[49,5]], borderColor: 'green', desc: '+1s to CMN01 duration per level.', effects: [{ type: 'display', currency: 'magenta', formula: (lvl) => '+'+formatNum(getLevel('CM12'))+' to effect duration' }], costCurrency: 'magenta', costFormula: (lvl) => 250000*Math.pow(1.25, Math.pow(lvl, 0.8)), maxLevel: 55 },
+    { id: 'CM13', type: 'upgrade', code: 'CM13', name: 'more skills', coords: [51, 5], reqs: [[51,4]], borderColor: 'green', desc: 'unlock new skills. [currently 1, wip]', effects: [{ type: 'display', currency: 'mana', formula: (lvl) => 'skills unlock'}], costCurrency: 'magenta', costFormula: (lvl) => 15000000, maxLevel: 1 },
+    { id: 'CM14', type: 'upgrade', code: 'CM14', name: 'condition I', coords: [50, 5], reqs: [[49,5]], borderColor: 'green', desc: 'x2 mana while mana is below 250, raise the cap for the condition per level after.', effects: [{ type: 'display', currency: 'magenta', formula: (lvl) => 'condition now: <= '+formatNum(250*(1+0.5*lvl)*Math.pow(1.125,lvl))+' mana' },{ type: 'currency_mult', currency: 'mana', formula: (lvl) => 1+1*(getCurr('mana')<=(250*(1+0.5*lvl)*Math.pow(1.125,lvl))) }], costCurrency: 'magenta', costFormula: (lvl) => 50e6*Math.pow(1.25,Math.pow(lvl, 0.725))-50e6*(lvl!=0), maxLevel: 60 },
     
-    { id: 'CMN01', type: 'upgrade', code: 'CMN01', name: 'mana skill I', coords: [48, 2], reqs: [[48,4]], borderColor: 'green', desc: 'double magenta for 5s. cost increased based on all skills time since last activation, this basiclly goes for most mana skills', effects: [{ type: 'currency_mult', currency: 'magenta', formula: (lvl) => 1+(1)*(getTime('CMN01')<=5) }, {type: 'display', currency: 'mana', formula: (lvl)=>'Time left: '+formatNum(Math.max(0, (5)-getTime('CMN01')))+'s'}, {type:'max_level_mod', target: 'CMN01', amount: (lvl) => lvl}], costCurrency: 'mana', costFormula: (lvl) => 2+(1*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN01'),0.65)))-1))+(2*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN02'),0.65)))-1))+(2*(Math.max(1, 8*Math.pow(0.8, Math.pow(getTime('CMN03'),0.68)))-1)), maxLevel: 1 },
-    { id: 'CMN02', type: 'upgrade', code: 'CMN02', name: 'mana skill II', coords: [49, 2], reqs: [[48,2]], borderColor: 'green', desc: '1.75x magenta for 15s.', effects: [{ type: 'currency_mult', currency: 'magenta', formula: (lvl) => 1+(1)*(getTime('CMN02')<=15) }, {type: 'display', currency: 'mana', formula: (lvl)=>'Time left: '+formatNum(Math.max(0, (15)-getTime('CMN02')))+'s'}, {type:'max_level_mod', target: 'CMN02', amount: (lvl) => lvl}], costCurrency: 'mana', costFormula: (lvl) => 10+(1*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN01'),0.65)))-1))+(2*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN02'),0.65)))-1))+(2.5*(Math.max(1, 8*Math.pow(0.8, Math.pow(getTime('CMN03'),0.68)))-1)), maxLevel: 1 },
-    { id: 'CMN03', type: 'upgrade', code: 'CMN03', name: 'mana skill III', coords: [50, 2], reqs: [[49,2]], borderColor: 'green', desc: '5x magenta [decays]', effects: [{ type: 'currency_mult', currency: 'magenta', formula: (lvl) => Math.max(1, 5*Math.pow(0.6, Math.pow(getTime('CMN03'), 0.7))) }, {type: 'display', currency: 'mana', formula: (lvl)=>'Effect time: '+formatNum(Math.max(0, getTime('CMN03')))+'s'}, {type:'max_level_mod', target: 'CMN03', amount: (lvl) => lvl}], costCurrency: 'mana', costFormula: (lvl) => 20+(1*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN01'),0.65)))-1))+(2*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN02'),0.65)))-1))+(3*(Math.max(1, 8*Math.pow(0.8, Math.pow(getTime('CMN03'),0.68)))-1)), maxLevel: 1 },
+    { id: 'CMN01', type: 'upgrade', code: 'CMN01', name: 'mana skill I', coords: [48, 2], reqs: [[48,4]], borderColor: 'green', desc: 'double magenta for 5s. cost increased based on all skills time since last activation, this basiclly goes for most mana skills', effects: [{ type: 'currency_mult', currency: 'magenta', formula: (lvl) => 1+(1)*(getTime('CMN01')<=(5+getLevel('CM12'))) }, {type: 'display', currency: 'mana', formula: (lvl)=>'Time left: '+formatNum(Math.max(0, (5+getLevel('CM12'))-getTime('CMN01')))+'s'}, {type:'max_level_mod', target: 'CMN01', amount: (lvl) => lvl}], costCurrency: 'mana', costFormula: (lvl) => 2+(2*(Math.max(1, 5*Math.pow(0.75, Math.pow(getTime('CMN01'),0.65)))-1))+(2*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN02'),0.65)))-1))+(2*(Math.max(1, 8*Math.pow(0.8, Math.pow(getTime('CMN03'),0.68)))-1))+(40*(Math.max(1, 9*Math.pow(0.825, Math.pow(getTime('CMN04'),0.68)))-1)), maxLevel: 1 },
+    { id: 'CMN02', type: 'upgrade', code: 'CMN02', name: 'mana skill II', coords: [49, 2], reqs: [[48,2]], borderColor: 'green', desc: '1.75x magenta for 15s.', effects: [{ type: 'currency_mult', currency: 'magenta', formula: (lvl) => 1+(1)*(getTime('CMN02')<=15) }, {type: 'display', currency: 'mana', formula: (lvl)=>'Time left: '+formatNum(Math.max(0, (15)-getTime('CMN02')))+'s'}, {type:'max_level_mod', target: 'CMN02', amount: (lvl) => lvl}], costCurrency: 'mana', costFormula: (lvl) => 10+(1*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN01'),0.65)))-1))+(2*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN02'),0.65)))-1))+(2.5*(Math.max(1, 8*Math.pow(0.8, Math.pow(getTime('CMN03'),0.68)))-1))+(75*(Math.max(1, 9*Math.pow(0.825, Math.pow(getTime('CMN04'),0.68)))-1)), maxLevel: 1 },
+    { id: 'CMN03', type: 'upgrade', code: 'CMN03', name: 'mana skill III', coords: [50, 2], reqs: [[49,2]], borderColor: 'green', desc: '5x magenta [decays]', effects: [{ type: 'currency_mult', currency: 'magenta', formula: (lvl) => Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN03'), 0.7))) }, {type: 'display', currency: 'mana', formula: (lvl)=>'Effect time: '+formatNum(Math.max(0, getTime('CMN03')))+'s'}, {type:'max_level_mod', target: 'CMN03', amount: (lvl) => lvl}], costCurrency: 'mana', costFormula: (lvl) => 20+(1*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN01'),0.65)))-1))+(3*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN02'),0.65)))-1))+(5*(Math.max(1, 8*Math.pow(0.8, Math.pow(getTime('CMN03'),0.68)))-1))+(125*(Math.max(1, 9*Math.pow(0.825, Math.pow(getTime('CMN04'),0.68)))-1)), maxLevel: 1 },
+    { id: 'CMN04', type: 'upgrade', code: 'CMN04', name: 'mana skill IV', coords: [51, 2], reqs: [[50,2]], borderColor: 'green', desc: 'boost megenta based on current mana for 20s', effects: [{ type: 'currency_mult', currency: 'magenta', formula: (lvl) => 1+(0.25+Math.pow(getCurr('mana')/5, 0.22))*(getTime('CMN04')<=20) }, {type: 'display', currency: 'mana', formula: (lvl)=>'Time left: '+formatNum(Math.max(0, (20)-getTime('CMN04')))+'s'}, {type:'max_level_mod', target: 'CMN04', amount: (lvl) => lvl}], costCurrency: 'mana', costFormula: (lvl) => 750+(25*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN01'),0.65)))-1))+(40*(Math.max(1, 5*Math.pow(0.8, Math.pow(getTime('CMN02'),0.65)))-1))+(55*(Math.max(1, 8*Math.pow(0.8, Math.pow(getTime('CMN03'),0.68)))-1))+(250*(Math.max(1, 9*Math.pow(0.825, Math.pow(getTime('CMN04'),0.68)))-1)), maxLevel: 1 },
     
     { id: 'CY01', type: 'upgrade', code: 'CY01', name: 'yellow', coords: [43, 2], reqs: [[43,5]], borderColor: 'green', desc: 'generate yellow at a radnom rate 1/random()/s per tick, max rand is 1/10.', effects: [{ type: 'base_gain', currency: 'yellow', formula: (lvl) => 1/Math.max(Math.random()/((Math.pow(1+0.05*getLevel('CY14'), 3))*Math.pow(1.31,Math.pow(getLevel('CY08'), 0.5))*Math.pow(1+9*(getLevel('CGL06')>=1)+Math.max(getLevel('CGL06')-1, 0), 1+0.2*getLevel('CGL23'))), 1/(10*Math.pow(1.08,getLevel('CY06'))*Math.pow(2, getLevel('CY04'))*Math.pow(1.25,Math.pow(getLevel('CY02'), 0.5)))) }], costCurrency: 'gray', costFormula: (lvl) => 0, maxLevel: 1 },
     { id: 'CY02', type: 'upgrade', code: 'CY02', name: 'luck+', coords: [44, 2], reqs: [[43,2]], borderColor: 'green', desc: 'max luck is increased.', effects: [{ type: 'display', currency: 'yellow', formula: (lvl) => '-> 1/'+formatNum(Math.pow(1.25,Math.pow(lvl, 0.5)))+' to min random()' }], costCurrency: 'yellow', costFormula: (lvl) => 20+30*Math.pow(1.5,Math.pow(lvl,0.7)), maxLevel: 250 },
@@ -2246,7 +2267,7 @@ const CHALLENGE_NODES = [
     { id: 'CY22', type: 'upgrade', code: 'CY22', name: 'factor boosting', coords: [47, -2], reqs: [[47,-1]], borderColor: 'green', desc: 'x1.25 yellow per level, an additional x1.2 if multiple of 2, x1.3 if mult of 3, x1.5 if mult of 5', effects: [{type: 'currency_mult', currency: 'yellow', formula: (lvl) => (lvl==0)+(lvl>=1)*Math.pow(1.25, lvl)*(1+0.2*(lvl%2==0))*(1+0.3*(lvl%3==0))*(1+0.5*(lvl%5==0))}], costCurrency: 'yellow', costFormula: (lvl) => 2e140*Math.pow(1.3+0.0125*lvl,lvl), maxLevel: 120 },
     { id: 'CY23', type: 'upgrade', code: 'CY23', name: 'i like yellow', coords: [46, -2], reqs: [[47,-2]], borderColor: 'green', desc: 'x2^(sqrt(lvl)) yellow.', effects: [{type: 'currency_mult', currency: 'yellow', formula: (lvl) => Math.pow(2, Math.pow(lvl, 0.5))}], costCurrency: 'yellow', costFormula: (lvl) => 1.63e163*Math.pow(2.5, Math.pow(lvl, 0.7)), maxLevel: 120 },
     { id: 'CY24', type: 'upgrade', code: 'CY24', name: 'what is better than one random number?', coords: [47, 2], reqs: [[47,1]], borderColor: 'green', desc: 'two. 1/random() yellow per tick again, SQUARED, max 10000', effects: [{type: 'currency_mult', currency: 'yellow', formula: (lvl) => Math.min(1e4, Math.pow(1/(Math.random()+1e-308), 2))}], costCurrency: 'yellow', costFormula: (lvl) => 1e175*Math.pow(2.5, Math.pow(lvl, 0.7)), maxLevel: 1 },
-    { id: 'CY25', type: 'upgrade', code: 'CY25', name: 'end of random', coords: [46, 2], reqs: [[47,2]], borderColor: 'green', desc: 'finish yellow. unlock more grey upgrades, x1e5 grey', effects: [{type: 'currency_mult', currency: 'grey', formula: (lvl) => 1e5}], costCurrency: 'yellow', costFormula: (lvl) => 1e190, maxLevel: 1 },
+    { id: 'CY25', type: 'upgrade', code: 'CY25', name: 'end of random', coords: [46, 2], reqs: [[47,2]], borderColor: 'green', desc: 'finish yellow. unlock more grey upgrades, x1.2 grey', effects: [{type: 'currency_mult', currency: 'gray', formula: (lvl) => 1.2}], costCurrency: 'yellow', costFormula: (lvl) => 1e190, maxLevel: 1 },
     //golden
     { id: 'CGL01', type: 'reset',   code: 'CGL01', name: 'goldify your yellow!', coords: [42, 2], reqs: [[45,0]], desc: 'get topaz based on yellow. (gain increase start going up fast after 1B yellow)', targetCurrency: 'topaz', resetCurrencies: ['yellow'], resettedCoords: ['CY0','CY1','CY2','CY3','CY4','CY5','CY6','CY7','CY8','CY9'], calculateGain: (lvl, getCurr, getLvl) => { return Math.min(getCurr('yellow'),5e6)/5e6+Math.pow(getCurr('yellow')/1e8,0.3)*(1-1/(1+Math.pow(5, (getCurr('yellow')/1e8-10)))) } },
     { id: 'CGL02', type: 'upgrade', code: 'CGL02', name: 'tripler (already?)', coords: [42, 1], reqs: [[45,0]], borderColor: 'green', desc: 'triple yellow per level.', effects: [{ type: 'currency_mult', currency: 'yellow', formula: (lvl) => Math.pow(3,lvl) }], costCurrency: 'topaz', costFormula: (lvl) => 1*Math.pow(Math.min(10.5-5*Math.pow(0.8,lvl),10),lvl), maxLevel: 100 },
@@ -2500,10 +2521,11 @@ const CHALLENGE_NODES = [
     { id: '+BU8', type: 'upgrade', code: '+B18', name: 'Plate VIII', coords: [0, -7], reqs: [[2, -6]], borderColor: 'green', desc: 'Unlock random. grind!', effects: [{ type: 'base_gain', currency: 'frogs', formula: (lvl) => 0.01 * lvl }], costCurrency: 'α', costFormula: (lvl) => 15000, maxLevel: 1 },
     { id: '+BU9', type: 'upgrade', code: '+B19', name: 'Plate IX', coords: [-1, -7], reqs: [[2, -6]], borderColor: 'green', desc: 'Unlock bits, a mega baseplate', effects: [{ type: 'base_gain', currency: 'bits', formula: (lvl) => 1 * lvl }], costCurrency: 'α', costFormula: (lvl) => 25000, maxLevel: 1 },
     { id: '+BU10', type: 'upgrade', code: '+B20', name: 'Plate X', coords: [-2, -7], reqs: [[2, -6]], borderColor: 'green', desc: 'Unlock day/night baseplate', effects: [{ type: 'base_gain', currency: 'clocktime', formula: (lvl) => 1 * lvl }], costCurrency: 'α', costFormula: (lvl) => 35000, maxLevel: 1 },
-    { id: '+BU11', type: 'upgrade', code: '+B21', name: 'Plate XI', coords: [-2, -3], reqs: [[2, -6]], borderColor: 'green', desc: 'Unlock a timewally baseplate', effects: [{ type: 'base_gain', currency: 'omega', formula: (lvl) => 1 * lvl }], costCurrency: 'α', costFormula: (lvl) => 1e25, maxLevel: 1 },
+    { id: '+BU11', type: 'upgrade', code: '+B21', name: 'Plate XI', coords: [-2, -3], reqs: [[2, -6]], borderColor: 'green', desc: 'Unlock a timewally baseplate', effects: [{ type: 'base_gain', currency: 'Ω', formula: (lvl) => 1 * lvl }], costCurrency: 'α', costFormula: (lvl) => 1e25, maxLevel: 1 },
+    { id: '+BU12', type: 'upgrade', code: '+B22', name: 'Plate XII', coords: [-1, -3], reqs: [[-2, -3]], borderColor: 'green', desc: 'Unlock a whack-a-mole baseplate', effects: [{ type: 'base_gain', currency: 'Ω', formula: (lvl) => 1 * lvl }], costCurrency: 'α', costFormula: (lvl) => 1e80, maxLevel: 1 },
     
     //timewally
-    { id: 'BTW01', type: 'upgrade', code: 'BTW01', name: 'good luck...', coords: [8, -5], reqs: [[0, -2]], borderColor: 'green', desc: '+0.1Ω/s.', effects: [{ type: 'base_gain', currency: 'Ω', formula: (lvl) => 0.1*lvl }], costCurrency: 'Ω', costFormula: (lvl) => 0, maxLevel: 1 },
+    { id: 'BTW01', type: 'upgrade', code: 'BTW01', name: 'good luck...', coords: [8, -5], reqs: [[-2, -3]], borderColor: 'green', desc: '+0.1Ω/s.', effects: [{ type: 'base_gain', currency: 'Ω', formula: (lvl) => 0.1*lvl }], costCurrency: 'Ω', costFormula: (lvl) => 0, maxLevel: 1 },
     { id: 'BTW02', type: 'upgrade', code: 'BTW02', name: '[begin]', coords: [8, -6], reqs: [[8, -5]], borderColor: 'green', desc: '+0.01Ω/s/lvl.', effects: [{ type: 'base_gain', currency: 'Ω', formula: (lvl) => 0.01*lvl }], costCurrency: 'Ω', costFormula: (lvl) => 0.25*Math.pow(1.25,Math.pow(lvl,0.8)), maxLevel: 990 },
     { id: 'BTW03', type: 'upgrade', code: 'BTW03', name: '[continue]', coords: [9, -6], reqs: [[8, -6]], borderColor: 'green', desc: '+10%Ω/s/lvl.', effects: [{ type: 'currency_mult', currency: 'Ω', formula: (lvl) => 1+0.1*lvl }], costCurrency: 'Ω', costFormula: (lvl) => 10*Math.pow(1.3,Math.pow(lvl,0.8)), maxLevel: 240 },
     { id: 'BTW04', type: 'upgrade', code: 'BTW04', name: 'wait WHAT', coords: [8, -7], reqs: [[8, -6]], borderColor: 'green', desc: 'unlock a way to gain more omega (or lose them). you know what i mean ;)', effects: [{ type: 'display', currency: 'Ω', formula: (lvl) => "on your right"}], costCurrency: 'Ω', costFormula: (lvl) => 15, maxLevel: 1 },
@@ -2511,10 +2533,52 @@ const CHALLENGE_NODES = [
     { id: 'BTW05', type: 'upgrade', code: 'BTW05', name: 'win rate', coords: [10, -7], reqs: [[8, -7]], borderColor: 'green', desc: 'slightly improve BTWGMs win rate.', effects: [{ type: 'display', currency: 'Ω', formula: (lvl) => formatNum(50-10*Math.pow(0.9,lvl))+"% -> "+formatNum(50-10*Math.pow(0.9,lvl+1))+"%"}], costCurrency: 'Ω', costFormula: (lvl) => 25*Math.pow(2,lvl), maxLevel: 20 },
     { id: 'BTW06', type: 'upgrade', code: 'BTW06', name: 'win reward', coords: [11, -7], reqs: [[10, -7]], borderColor: 'green', desc: 'slightly improve BTWGMs win reward.', effects: [{ type: 'display', currency: 'Ω', formula: (lvl) => formatNum(2-0.3*Math.pow(0.75,lvl))+"x -> "+formatNum(2-0.3*Math.pow(0.75,lvl+1))+"x"}], costCurrency: 'Ω', costFormula: (lvl) => 30*Math.pow(2,lvl), maxLevel: 20 },
     { id: 'BTW07', type: 'upgrade', code: 'BTW07', name: 'omega~', coords: [10, -6], reqs: [[9, -6]], borderColor: 'green', desc: '+20%Ω/s/lvl.', effects: [{ type: 'currency_mult', currency: 'Ω', formula: (lvl) => 1+0.2*lvl }], costCurrency: 'Ω', costFormula: (lvl) => 250*Math.pow(1.4,Math.pow(lvl,0.825)), maxLevel: 990 },
+    { id: 'BTW08', type: 'upgrade', code: 'BTW08', name: 'omega button unlock', coords: [11, -6], reqs: [[10, -6]], borderColor: 'green', desc: 'unlock the omega booster and x1.5 omega.', effects: [{ type: 'currency_mult', currency: 'Ω', formula: (lvl) => 1.5 }], costCurrency: 'Ω', costFormula: (lvl) => 5000, maxLevel:1 },
+    { id: 'BTW09', type: 'upgrade', code: 'BTW09', name: 'omega button', coords: [11, -5], reqs: [[11, -6]], borderColor: 'green', desc: 'get some omega. [20s cooldown]', effects: [{ type: 'display', currency: 'Ω', formula: (lvl) => 'gain is '+formatNum(125*Math.pow(getCurr('Ω')/25+1,0.5))+ ' on claim, ' + formatNum(Math.max(0,20-getTime('BTW09'))) + ' cooldown' },{type:'event', events: (lvl) => {gameState.currencies.Ω += 125*Math.pow(getCurr('Ω')/25+1,0.5);}}, {type: 'max_level_mod', target: 'BTW09', amount: (lvl)=>lvl-(getTime('BTW09')<20?1:0)}], costCurrency: 'Ω', costFormula: (lvl) => 1, maxLevel: 1 },
     
     { id: 'BC01', type: 'upgrade', code: 'BC01', name: 'Chips', coords: [3, -13], reqs: [[2, -7]], borderColor: 'green', desc: '+0.01 clips/s/lvl.', effects: [{ type: 'base_gain', currency: 'chips', formula: (lvl) => 0.01 * lvl }], costCurrency: 'chips', costFormula: (lvl) => 0.05*Math.pow(1.25,lvl), maxLevel: 499 },
     { id: 'BC02', type: 'upgrade', code: 'BC02', name: 'Grind', coords: [4, -13], reqs: [[3, -13]], borderColor: 'orange', desc: 'x1.25 clips/s/lvl.', effects: [{ type: 'currency_mult', currency: 'chips', formula: (lvl) => Math.pow(1.25, lvl) }], costCurrency: 'chips', costFormula: (lvl) => 1*Math.pow(1.3,lvl), maxLevel: 500 },
-    
+
+    //whack-a-mole
+    { id: 'BWAM01', type: 'upgrade', code: 'BWAM01', name: 'Whack those moles!!!', coords: [10, -8], reqs: [[-1, -3]], borderColor: 'orange', desc: 'Start whacking moles', effects: [
+        { type: 'max_level_mod', target: 'BWAM02', amount: (lvl) => (Math.floor(Weather.seededRandom(Math.floor(getTime('BWAM01') / (0.4+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 9/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0) - (getTime('BWAM02')<0.4/(1+0.05*getLevel('BWAMU07'))?1:0) },
+        { type: 'max_level_mod', target: 'BWAM03', amount: (lvl) => (Math.floor(Weather.seededRandom(17+Math.floor(getTime('BWAM01') / (0.4+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 18/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0) - (getTime('BWAM03')<0.4/(1+0.05*getLevel('BWAMU07'))?1:0) },
+        { type: 'max_level_mod', target: 'BWAM04', amount: (lvl) => (Math.floor(Weather.seededRandom(345+Math.floor(getTime('BWAM01') / (0.4+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 4.5/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0) - (getTime('BWAM04')<0.4/(1+0.05*getLevel('BWAMU07'))?1:0)},
+        { type: 'max_level_mod', target: 'BWAM05', amount: (lvl) => (Math.floor(Weather.seededRandom(523+Math.floor(getTime('BWAM01') / (0.4+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 9/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0 ) - (getTime('BWAM05')<0.4/(1+0.05*getLevel('BWAMU07'))?1:0)},
+        { type: 'max_level_mod', target: 'BWAM06', amount: (lvl) => (Math.floor(Weather.seededRandom(170+Math.floor(getTime('BWAM01') / (0.4+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 15/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0 ) - (getTime('BWAM06')<0.4/(1+0.05*getLevel('BWAMU07'))?1:0)},
+        { type: 'max_level_mod', target: 'BWAM07', amount: (lvl) => (Math.floor(Weather.seededRandom(9340+Math.floor(getTime('BWAM01') / (0.4+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 9/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0 ) - (getTime('BWAM07')<0.4/(1+0.05*getLevel('BWAMU07'))?1:0)},
+        { type: 'max_level_mod', target: 'BWAM08', amount: (lvl) => (Math.floor(Weather.seededRandom(1211+Math.floor(getTime('BWAM01') / (0.4+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 45/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0 ) - (getTime('BWAM08')<0.4/(1+0.05*getLevel('BWAMU07'))?1:0)},
+        { type: 'max_level_mod', target: 'BWAM09', amount: (lvl) => (Math.floor(Weather.seededRandom(1132+Math.floor(getTime('BWAM01') / (0.8+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 9/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0 ) - (getTime('BWAM09')<0.8/(1+0.05*getLevel('BWAMU07'))?1:0)},
+        { type: 'max_level_mod', target: 'BWAM10', amount: (lvl) => (Math.floor(Weather.seededRandom(123+Math.floor(getTime('BWAM01') / (0.4+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 9/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0 ) - (getTime('BWAM10')<0.4/(1+0.05*getLevel('BWAMU07'))?1:0)},
+        { type: 'max_level_mod', target: 'BWAM12', amount: (lvl) => (Math.floor(Weather.seededRandom(888+Math.floor(getTime('BWAM01') / (0.4+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 45/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0 ) - (getTime('BWAM12')<0.4/(1+0.05*getLevel('BWAMU07'))?1:0)},
+        { type: 'max_level_mod', target: 'BWAM13', amount: (lvl) => (Math.floor(Weather.seededRandom(324152+Math.floor(getTime('BWAM01') / (0.4+getLevel('BWAMU01')*0.04+getLevel('BWAMU03')*0.08))) * 900/(1+0.1*getLevel('BWAMU05'))/Math.pow(1.5,getLevel('BWAMU11'))) == 0 ? 1 : 0 )},
+    ], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 1 },
+    { id: 'BWAM02', type: 'upgrade', code: 'BWAM02', name: 'First mole', coords: [9, -9], reqs: [[10, -8]], borderColor: 'orange', desc: 'The first mole of them all', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 1*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'); gameState.levels.BWAM02 = 0;} },{type:'display', formula: (lvl) => 'Whack for '+(1*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'))+' mole'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    { id: 'BWAM03', type: 'upgrade', code: 'BWAM03', name: 'Shy mole', coords: [10, -9], reqs: [[10, -8]], borderColor: 'orange', desc: 'A very shy mole, doesn\'t appear that often', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 1*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'); gameState.levels.BWAM03 = 0;} },{type:'display', formula: (lvl) => 'Whack for '+(1*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'))+' mole'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    { id: 'BWAM04', type: 'upgrade', code: 'BWAM04', name: 'Happy mole', coords: [11, -9], reqs: [[10, -8]], borderColor: 'orange', desc: 'Often pokes their nose out', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 1*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'); gameState.levels.BWAM04 = 0;} },{type:'display', formula: (lvl) => 'Whack for '+(1*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'))+' mole'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    { id: 'BWAM05', type: 'upgrade', code: 'BWAM05', name: 'Good mole', coords: [9, -10], reqs: [[10, -8]], borderColor: 'orange', desc: 'A good natured mole, worth less because why would you whack such a good mole?', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 0.5*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'); gameState.levels.BWAM05 = 0;} },{type:'display', formula: (lvl) => 'Whack for '+(0.5*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'))+' moles'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    { id: 'BWAM06', type: 'upgrade', code: 'BWAM06', name: 'Dictator mole', coords: [10, -10], reqs: [[10, -8]], borderColor: 'orange', desc: 'The tyrant who is worth a lot due to their bounty', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 2*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'); gameState.levels.BWAM06 = 0;} },{type:'display', formula: (lvl) => 'Whack for '+(2*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'))+' moles'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    { id: 'BWAM07', type: 'upgrade', code: 'BWAM07', name: 'Evil mole', coords: [11, -10], reqs: [[10, -8]], borderColor: 'orange', desc: 'An evil mole who is worth more than normal', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 1.5*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'); gameState.levels.BWAM07 = 0;} },{type:'display', formula: (lvl) => 'Whack for '+(1.5*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'))+' moles'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    { id: 'BWAM08', type: 'upgrade', code: 'BWAM08', name: 'Shiny mole', coords: [9, -11], reqs: [[10, -8]], borderColor: 'orange', desc: 'A mole that appears very rarely but is worth a lot more', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 10*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'); gameState.levels.BWAM08 = 0;} },{type:'display', formula: (lvl) => 'Whack for '+(10*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'))+' moles'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    { id: 'BWAM09', type: 'upgrade', code: 'BWAM09', name: 'Sad mole', coords: [10, -11], reqs: [[10, -8]], borderColor: 'orange', desc: 'Sad because the others got whacked, appears and disappears for longer', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 1*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'); gameState.levels.BWAM09 = 0;} },{type:'display', formula: (lvl) => 'Whack for '+(1*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'))+' mole'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    { id: 'BWAM10', type: 'upgrade', code: 'BWAM10', name: 'Final mole', coords: [11, -11], reqs: [[10, -8]], borderColor: 'orange', desc: 'Last in line, but otherwise normal', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 1*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'); gameState.levels.BWAM10 = 0;} },{type:'display', formula: (lvl) => 'Whack for '+(1*Math.pow(1.5,getLevel('BWAMU12'))*(1+0.05*getLevel('BWAMU02')+0.1*getLevel('BWAMU04')+0.05*getLevel('BWAMU08'))+0.5*getLevel('BWAMU06')+0.2*getLevel('BWAMU08'))+' mole'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    { id: 'BWAM11', type: 'upgrade', code: 'BWAM11', name: 'Eternal mole', coords: [9, -12], reqs: [[8, -11]], borderColor: 'orange', desc: 'Never disappears, even when whacked', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 0.5; gameState.levels.BWAM11 = 0;} },{type:'display', formula: (lvl) => 'Whack for 0.5 moles unaffected by upgrades'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 1 },
+    { id: 'BWAM12', type: 'upgrade', code: 'BWAM12', name: 'Multimole', coords: [11, -12], reqs: [[12, -11]], borderColor: 'orange', desc: 'Multiplies your moles when whacked', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) * 1.2; gameState.levels.BWAM12 = 0;} },{type:'display', formula: (lvl) => 'Whack for x1.2 moles unaffected by upgrades'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    { id: 'BWAM13', type: 'upgrade', code: 'BWAM13', name: 'Final final mole', coords: [10, -12], reqs: [[8, -12],[12,-12]], borderColor: 'orange', desc: 'Very very rare, and can only be whacked once', effects: [{ type: 'event', events: (lvl) => {gameState.currencies.moles = (gameState.currencies.moles || 0) + 1e6;} },{type:'display', formula: (lvl) => 'Whack for 1 million moles unaffected by upgrades'}], costCurrency: 'moles', costFormula: (lvl) => 0, maxLevel: 0 },
+    //mole upgrades
+    { id: 'BWAMU01', type: 'upgrade', code: 'BWAMU01', name: 'Slow down', coords: [9, -8], reqs: [[10, -8]], borderColor: 'orange', desc: 'Mole appearance/dissappearance time +0.04s (base 0.4s)', effects: [{type:'display', formula: (lvl) => '+'+lvl*0.04+'s'}], costCurrency: 'moles', costFormula: (lvl) => 10*(1-Math.pow(0.8,lvl+2)), maxLevel: 10 },
+    { id: 'BWAMU02', type: 'upgrade', code: 'BWAMU02', name: 'Fat moles', coords: [11, -8], reqs: [[10, -8]], borderColor: 'orange', desc: '+5% moles on whack', effects: [{type:'display', formula: (lvl) => '+'+lvl*5+ '% moles on whack'}], costCurrency: 'moles', costFormula: (lvl) =>5+lvl, maxLevel: 10 },
+    { id: 'BWAMU03', type: 'upgrade', code: 'BWAMU03', name: 'Slower down', coords: [8, -8], reqs: [[9, -8]], borderColor: 'orange', desc: 'Mole appearance/dissappearance time +0.08s', effects: [{type:'display', formula: (lvl) => '+'+lvl*0.08+'s'}], costCurrency: 'moles', costFormula: (lvl) => 20, maxLevel: 10 },
+    { id: 'BWAMU04', type: 'upgrade', code: 'BWAMU04', name: 'Fatter moles', coords: [12, -8], reqs: [[11, -8]], borderColor: 'orange', desc: '+10% moles on whack (additive with BWAMU02)', effects: [{type:'display', formula: (lvl) => '+'+lvl*10+ '% moles on whack'}], costCurrency: 'moles', costFormula: (lvl) => 30, maxLevel: 10 },
+    { id: 'BWAMU05', type: 'upgrade', code: 'BWAMU05', name: 'Chance up', coords: [8, -9], reqs: [[8, -8]], borderColor: 'orange', desc: 'All moles are 10% more likely to appear', effects: [{type:'display', formula: (lvl) => '+'+lvl*10+ '% appearance chance'}], costCurrency: 'moles', costFormula: (lvl) => 70, maxLevel: 10 },
+    { id: 'BWAMU06', type: 'upgrade', code: 'BWAMU06', name: 'Mole feed', coords: [12, -9], reqs: [[12, -8]], borderColor: 'orange', desc: '+0.5 fixed amount of moles on whack (unaffected by multipliers)', effects: [{type:'display', formula: (lvl) => '+'+lvl*0.5+' moles on whack'}], costCurrency: 'moles', costFormula: (lvl) => 70, maxLevel: 10 },
+    { id: 'BWAMU07', type: 'upgrade', code: 'BWAMU07', name: 'Hiding time down', coords: [8, -10], reqs: [[8, -9]], borderColor: 'orange', desc: 'Moles hide for shorter times when whacked', effects: [{type:'display', formula: (lvl) => '-'+lvl*5+'% hide time'}], costCurrency: 'moles', costFormula: (lvl) => 120, maxLevel: 10 },
+    { id: 'BWAMU08', type: 'upgrade', code: 'BWAMU08', name: 'Mixed feed', coords: [12, -10], reqs: [[12, -9]], borderColor: 'orange', desc: '+0.2 fixed moles and +5% additive moles on whack', effects: [{type:'display', formula: (lvl) => '+'+lvl*0.2+' and +'+lvl*5+ '% moles on whack'}], costCurrency: 'moles', costFormula: (lvl) => 120, maxLevel: 10 },
+    { id: 'BWAMU09', type: 'upgrade', code: 'BWAMU09', name: 'Eternal whacking', coords: [8, -11], reqs: [[8, -10]], borderColor: 'orange', desc: 'Unlocks the eternal mole, who can always be whacked', effects: [{type:'display', formula: (lvl) => lvl>0?'Eternally whackable':'Single whacks only'}], costCurrency: 'moles', costFormula: (lvl) => 1000, maxLevel: 1 },
+    { id: 'BWAMU10', type: 'upgrade', code: 'BWAMU10', name: 'Multiplication whacking', coords: [12, -11], reqs: [[12, -10]], borderColor: 'orange', desc: 'Unlocks the multiplier mole, who multiplies your moles on whack', effects: [{type:'display', formula: (lvl) => lvl>0?'Multiplication whackable':'Single whacks only'}], costCurrency: 'moles', costFormula: (lvl) => 1000, maxLevel: 1 },
+    { id: 'BWAMU11', type: 'upgrade', code: 'BWAMU11', name: 'Left lock', coords: [8, -12], reqs: [[8, -11]], borderColor: 'orange', desc: '1.5x appearance chance, required to unlock final final mole', effects: [{type:'display', formula: (lvl) => 'x'+Math.pow(1.5,lvl)+ ' mole appearance chance'}], costCurrency: 'moles', costFormula: (lvl) => 5000, maxLevel: 1 },
+    { id: 'BWAMU12', type: 'upgrade', code: 'BWAMU12', name: 'Right lock', coords: [12, -12], reqs: [[12, -11]], borderColor: 'orange', desc: '1.5x moles obtained, required to unlock final final mole', effects: [{type:'display', formula: (lvl) => 'x'+Math.pow(1.5,lvl)+ ' moles on whack'}], costCurrency: 'moles', costFormula: (lvl) => 5000, maxLevel: 1 },
+
     { id: 'BF01', type: 'upgrade', code: 'BF01', name: 'exponential frogdittion', coords: [2, -13], reqs: [[1, -7]], borderColor: 'green', desc: '+x1,^2 frog/s/lvl.', effects: [{ type: 'currency_mult', currency: 'frogs', formula: (lvl) => Math.pow(1+lvl,2) }], costCurrency: 'frogs', costFormula: (lvl) => 0.05*Math.pow(1.8,Math.pow(lvl,0.2))*Math.pow(1.4,Math.pow(lvl,0.8)), maxLevel: 499 },
     { id: 'BF02', type: 'upgrade', code: 'BF02', name: 'febonacci multiplication', coords: [1, -13], reqs: [[2, -13]], borderColor: 'green', desc: 'febonaccily more frogs.', effects: [{ type: 'currency_mult', currency: 'frogs', formula: (lvl) => 1+0.01*Math.round((Math.pow((1 + Math.sqrt(5)) / 2, lvl+1) - Math.pow((1 - Math.sqrt(5)) / 2, lvl+1)) / Math.sqrt(5)) }], costCurrency: 'frogs', costFormula: (lvl) => 32+Math.pow(1.25+0.08*lvl, lvl), maxLevel: 499 },
     { id: 'BF03', type: 'reset',   code: 'BF03', name: 'sell frogs!', coords: [1, -14], reqs: [[1,-13]], desc: 'get euros', targetCurrency: 'euros', resetCurrencies: ['frogs'], resettedCoords: [], calculateGain: (lvl, getCurr, getLvl) => { return 0.001*getCurr('frogs') } },
@@ -2524,7 +2588,7 @@ const CHALLENGE_NODES = [
     
     { id: 'BR01', type: 'upgrade', code: 'BR01', name: 'random!', coords: [2, -18], reqs: [[0, -7]], borderColor: 'green', desc: 'start getting rng!', effects: [{ type: 'base_gain', currency: 'e1', formula: (lvl) => 10 * (Math.random() < 0.1) }, { type: 'base_gain', currency: 'e2', formula: (lvl) => 10 * (Math.random() < 0.01) }, { type: 'base_gain', currency: 'e3', formula: (lvl) => 10 * (Math.random() < 0.001) }, { type: 'base_gain', currency: 'e4', formula: (lvl) => 10 * (Math.random() < 0.0001) }, { type: 'base_gain', currency: 'e5', formula: (lvl) => 10 * (Math.random() < 0.00001) }, { type: 'base_gain', currency: 'e6', formula: (lvl) => 10 * (Math.random() < 0.000001) }, { type: 'base_gain', currency: 'e7', formula: (lvl) => 10 * (Math.random() < 0.0000001) }, { type: 'base_gain', currency: 'e8', formula: (lvl) => 10 * (Math.random() < 0.00000001) }, { type: 'base_gain', currency: 'e9', formula: (lvl) => 10 * (Math.random() < 0.000000001) }, { type: 'base_gain', currency: 'e10', formula: (lvl) => 10 * (Math.random() < 0.0000000001) }, { type: 'base_gain', currency: 'e11', formula: (lvl) => 10 * (Math.random() < 0.00000000001) }, { type: 'base_gain', currency: 'e12', formula: (lvl) => 10 * (Math.random() < 0.000000000001) }], costCurrency: 'e1', costFormula: (lvl) => 0, maxLevel: 1 },
     
-    { id: 'BD01', type: 'upgrade', code: 'BD01', name: 'inflation? already?', coords: [3, -18], reqs: [[1, -7]], borderColor: 'orange', desc: '+this baseplate is a little replication of my game in my (real-life) calculator! get bits equal to sqrt of (it+1).', effects: [{ type: 'base_gain', currency: 'bits', formula: (lvl, getLevel, getCurr) => Math.pow(getCurr('bits')+1,0.5)*(1+getCurr('bools'))*(1+getCurr('chars')) }], costCurrency: 'bits', costFormula: (lvl) => 0, maxLevel: 1 },
+    { id: 'BD01', type: 'upgrade', code: 'BD01', name: 'inflation? already?', coords: [3, -18], reqs: [[-1, -7]], borderColor: 'orange', desc: '+this baseplate is a little replication of my game in my (real-life) calculator! get bits equal to sqrt of (it+1).', effects: [{ type: 'base_gain', currency: 'bits', formula: (lvl, getLevel, getCurr) => Math.pow(getCurr('bits')+1,0.5)*(1+getCurr('bools'))*(1+getCurr('chars')) }], costCurrency: 'bits', costFormula: (lvl) => 0, maxLevel: 1 },
     { id: 'BD02', type: 'reset',   code: 'BD02', name: 'bools', coords: [4, -18], reqs: [[3,-18]], desc: 'get bools, reset bits, boost bits', targetCurrency: 'bools', resetCurrencies: ['bits'], resettedCoords: [], calculateGain: (lvl, getCurr, getLvl) => { return Math.pow(1+0.5*Math.log10(getCurr('bits')/1e4+10),1.5)*Math.pow(getCurr('bits'),0.38)/15 } },
     { id: 'BD03', type: 'upgrade', code: 'BD03', name: 'a third one', coords: [3, -19], reqs: [[3, -18]], borderColor: 'orange', desc: 'reset layer+', effects: [], costCurrency: 'bits', costFormula: (lvl) => 5e6, maxLevel: 1 },
     { id: 'BD04', type: 'reset',   code: 'BD04', name: 'chars', coords: [5, -18], reqs: [[3,-19]], desc: 'get chars, reset bits/bools, boost bits [best with 100M bits]', targetCurrency: 'chars', resetCurrencies: ['bits','bools'], resettedCoords: [], calculateGain: (lvl, getCurr, getLvl) => { return (1-(1/Math.pow(Math.log10(10+getCurr('bits')/1e8),2)))*Math.pow(1+0.25*Math.log10(getCurr('bits')/1e11+10),1.5)*Math.pow(getCurr('bits'),0.08)*2 } },
@@ -2535,55 +2599,54 @@ const CHALLENGE_NODES = [
     { id: 'BCL02', type: 'upgrade', code: 'BCL02', name: 'waiting game', coords: [5, -24], reqs: [[5, -23]], borderColor: 'green', desc: 'Boost lux and nox by x1.001 per level (no cap)', effects: [{ type: 'currency_mult', currency: 'lux', formula: (lvl, getLevel, getCurr) => Math.pow(1.001+0.0001*getLevel('BDY07'),lvl*(1+0.1*getLevel('BNI07')))},{ type: 'currency_mult', currency: 'nox', formula: (lvl, getLevel, getCurr) => Math.pow(1.001+0.0001*getLevel('BDY07'),lvl*(1+0.1*getLevel('BNI07')))},{ type: 'max_level_mod', target: 'BCL02', amount: (lvl) => lvl }], costCurrency: 'clocktime', costFormula: (lvl) => 600, maxLevel: 100},
     { id: 'BCL03', type: 'upgrade', code: 'BCL03', name: 'no more waiting', coords: [5, -27], reqs: [[4, -27],[6, -27]], borderColor: 'green', desc: 'Unlock weather baseplate', effects: [
         {type: 'base_gain', currency: 'wet', formula: (lvl) => //wet gain
-            Weather.getWeather(getTime('BCL03')).Curr =='Rainy'? 1 : 
-            Weather.getWeather(getTime('BCL03')).Curr =='Hail'? 10 : 
-            Weather.getWeather(getTime('BCL03')).Curr =='Blizzard'? 10 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Rainy'? 1 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Hail'? 10 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Blizzard'? 10 : 
             0},
         {type: 'base_gain_raw', currency: 'wet', formula: (lvl) => //wet loss
-            Weather.getWeather(getTime('BCL03')).Curr=='Windy'? -Math.floor(getCurr('wet')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Thunderstorm'? -Math.floor(getCurr('wet')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Sandstorm'? -Math.floor(getCurr('wet')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Drought'? -Math.floor(getCurr('wet')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Mist'? -Math.floor(getCurr('wet')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Windy'? -Math.floor(getCurr('wet')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Thunderstorm'? -Math.floor(getCurr('wet')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Sandstorm'? -Math.floor(getCurr('wet')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Drought'? -Math.floor(getCurr('wet')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Mist'? -Math.floor(getCurr('wet')) : 
             0 },
         {type: 'base_gain', currency: 'solar', formula: (lvl) => //solar gain
-            Weather.getWeather(getTime('BCL03')).Curr =='Sunny'? 1 : 
-            Weather.getWeather(getTime('BCL03')).Curr =='Heatwave'? 10 : 
-            Weather.getWeather(getTime('BCL03')).Curr =='Drought'? 10 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Sunny'? 1 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Heatwave'? 10 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Drought'? 10 : 
             0},
         {type: 'base_gain_raw', currency: 'solar', formula: (lvl) => //solar loss
-            Weather.getWeather(getTime('BCL03')).Curr=='Rainy'? -Math.floor(getCurr('solar')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Hail'? -Math.floor(getCurr('solar')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Thunderstorm'? -Math.floor(getCurr('solar')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Sandstorm'? -Math.floor(getCurr('solar')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Smog'? -Math.floor(getCurr('solar')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Rainy'? -Math.floor(getCurr('solar')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Hail'? -Math.floor(getCurr('solar')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Thunderstorm'? -Math.floor(getCurr('solar')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Sandstorm'? -Math.floor(getCurr('solar')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Smog'? -Math.floor(getCurr('solar')) : 
             0 },
         {type: 'base_gain', currency: 'foggy', formula: (lvl) => //foggy gain
-            Weather.getWeather(getTime('BCL03')).Curr =='Cloudy'? 1 : 
-            Weather.getWeather(getTime('BCL03')).Curr =='Mist'? 10 : 
-            Weather.getWeather(getTime('BCL03')).Curr =='Smog'? 10 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Cloudy'? 1 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Mist'? 10 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Smog'? 10 : 
             0},
         {type: 'base_gain_raw', currency: 'foggy', formula: (lvl) => //foggy loss
-            Weather.getWeather(getTime('BCL03')).Curr=='Sunny'? -Math.floor(getCurr('foggy')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Heatwave'? -Math.floor(getCurr('foggy')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Sandstorm'? -Math.floor(getCurr('foggy')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Hail'? -Math.floor(getCurr('foggy')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Blizzard'? -Math.floor(getCurr('foggy')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Sunny'? -Math.floor(getCurr('foggy')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Heatwave'? -Math.floor(getCurr('foggy')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Sandstorm'? -Math.floor(getCurr('foggy')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Hail'? -Math.floor(getCurr('foggy')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Blizzard'? -Math.floor(getCurr('foggy')) : 
             0 },
         {type: 'base_gain', currency: 'breezy', formula: (lvl) => //breezy gain
-            Weather.getWeather(getTime('BCL03')).Curr =='Windy'? 1 : 
-            Weather.getWeather(getTime('BCL03')).Curr =='Thunderstorm'? 10 : 
-            Weather.getWeather(getTime('BCL03')).Curr =='Sandstorm'? 10 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Windy'? 1 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Thunderstorm'? 10 : 
+            Weather.getWeather(Date.now() / 1000).Curr =='Sandstorm'? 10 : 
             0},
         {type: 'base_gain_raw', currency: 'breezy', formula: (lvl) => //breezy loss
-            Weather.getWeather(getTime('BCL03')).Curr=='Cloudy'? -Math.floor(getCurr('breezy')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Mist'? -Math.floor(getCurr('breezy')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Blizzard'? -Math.floor(getCurr('breezy')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Drought'? -Math.floor(getCurr('breezy')) : 
-            Weather.getWeather(getTime('BCL03')).Curr=='Heatwave'? -Math.floor(getCurr('breezy')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Cloudy'? -Math.floor(getCurr('breezy')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Mist'? -Math.floor(getCurr('breezy')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Blizzard'? -Math.floor(getCurr('breezy')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Drought'? -Math.floor(getCurr('breezy')) : 
+            Weather.getWeather(Date.now() / 1000).Curr=='Heatwave'? -Math.floor(getCurr('breezy')) : 
             0 },
     ], costCurrency: 'clocktime', costFormula: (lvl) => 0, maxLevel: 1},
-    { id: 'BCL03', type: 'upgrade', code: 'BCL03', name: 'no more waiting', coords: [5, -27], reqs: [[4, -27],[6, -27]], borderColor: 'green', desc: 'The wait is over', effects: [{type:'display', formula: (lvl) => 'Unlock weather baseplate (WIP)'}], costCurrency: 'clocktime', costFormula: (lvl) => 0, maxLevel: 1},
     
     { id: 'BDY01', type: 'upgrade', code: 'BDY01', name: 'Day boosts night', coords: [4, -23], reqs: [[5, -23]], borderColor: 'green', desc: 'Boost nox by x1.25', effects: [{ type: 'currency_mult', currency: 'nox', formula: (lvl, getLevel, getCurr) => Math.pow(1.25,lvl)}], costCurrency: 'lux', costFormula: (lvl) => (getLevel('BNI02') >= 1 ? (Math.pow(1.25,-getLevel('BNI02'))*(0.1/(Math.pow(1.5,getLevel('BNI05')))+0.009*(Math.max(0,getCurr('nox')/(1+Math.pow(getCurr('lux'),0.5*getLevel('BNI10')))))/Math.pow(10+getLevel('BNI06'),getLevel('BNI05')))) : 1)*10 * (0.15*lvl+1) * (Math.pow(1.4,lvl)), maxLevel: 100 },
     { id: 'BDY02', type: 'upgrade', code: 'BDY02', name: 'Photon inversion', coords: [4, -24], reqs: [[4, -23]], borderColor: 'green', desc: 'Lower lux boosts nox (nerf above 100) and also multiply nox by 1.25 per level', effects: [{ type: 'currency_mult', currency: 'nox', formula: (lvl, getLevel, getCurr) => Math.pow(1.25,lvl)/(0.1/(Math.pow(1.5,getLevel('BDY05')))+0.009*(Math.max(0,getCurr('lux')/(1+Math.pow(getCurr('nox'),0.5*getLevel('BDY10')))))/Math.pow(10+getLevel('BDY06'),getLevel('BDY05')))}], costCurrency: 'lux', costFormula: (lvl) => (getLevel('BNI02') >= 1 ? (Math.pow(1.25,-getLevel('BNI02'))*(0.1/(Math.pow(1.5,getLevel('BNI05')))+0.009*(Math.max(0,getCurr('nox')/(1+Math.pow(getCurr('lux'),0.5*getLevel('BNI10')))))/Math.pow(10+getLevel('BNI06'),getLevel('BNI05')))) : 1)*500 * (0.35*lvl+1) * (Math.pow(2,lvl)), maxLevel: 10 },
@@ -2615,26 +2678,26 @@ const CHALLENGE_NODES = [
     { id: 'BW01', type: 'upgrade', code: 'BW01', name: "How's the weather?", coords: [5, -28], reqs: [[5, -27]], borderColor: 'green', desc: 'Check the weather (each weather lasts between 3 and 5 minutes)', effects: [
         {
             type:'display', formula: (lvl)=> lvl==0 ? 'Go outside to see the weather':
-            Weather.getWeather(getTime('BCL03')).Curr
+            Weather.getWeather(Date.now() / 1000).Curr
         },
         {type: 'max_level_mod',target: 'BW02',amount: (lvl, getLevel) => (getLevel('BCL02') >= 30 ? 1 : 0)}
         ], costCurrency: 'clocktime', costFormula: (lvl) => 600, maxLevel: 1 },
     { id: 'BW02', type: 'upgrade', code: 'BW02', name: 'Weather forecast', coords: [5, -29], reqs: [[5, -28]], borderColor: 'green', desc: 'Shows the next weather (requires 30 levels in BCL02 to buy)', effects: [
         {        
-            type:'display', formula: (lvl)=> (lvl==0 ? 'Open a weather forecast app lol': Weather.getWeather(getTime('BCL03')).Next) 
+            type:'display', formula: (lvl)=> (lvl==0 ? 'Open a weather forecast app lol': Weather.getWeather(Date.now() / 1000).Next) 
             +
-            (lvl==1 ? (' in ' + Weather.getWeather(getTime('BCL03')).Remaining.toFixed(2) + ' seconds') : '')
+            (lvl==1 ? (' in ' + Weather.getWeather(Date.now() / 1000).Remaining.toFixed(2) + ' seconds') : '')
         }
         ], costCurrency: 'clocktime', costFormula: (lvl) => 600, maxLevel: 0 },
     { id: 'BW03', type: 'upgrade', code: 'BW03', name: 'Climate change', coords: [5, -30], reqs: [[5, -29],[3, -30],[4, -30],[6, -30],[7, -30]], borderColor: 'green', desc: 'Change weather types to extreme versions, x10 all weather gains. Extreme weather upgrades can only be levelled (max 10) while their weather is occurring', effects: [
-        {type: 'max_level_mod', target: 'BWS04', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(getTime('BCL03')).Curr=='Heatwave' ? 10 : 0)},
-        {type: 'max_level_mod', target: 'BWS05', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(getTime('BCL03')).Curr=='Drought' ? 10 : 0)},
-        {type: 'max_level_mod', target: 'BWW04', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(getTime('BCL03')).Curr=='Hail' ? 10 : 0)},
-        {type: 'max_level_mod', target: 'BWW05', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(getTime('BCL03')).Curr=='Blizzard' ? 10 : 0)},
-        {type: 'max_level_mod', target: 'BWB04', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(getTime('BCL03')).Curr=='Thunderstorm' ? 10 : 0)},
-        {type: 'max_level_mod', target: 'BWB05', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(getTime('BCL03')).Curr=='Sandstorm' ? 10 : 0)},
-        {type: 'max_level_mod', target: 'BWF04', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(getTime('BCL03')).Curr=='Mist' ? 10 : 0)},
-        {type: 'max_level_mod', target: 'BWF05', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(getTime('BCL03')).Curr=='Smog' ? 10 : 0)}
+        {type: 'max_level_mod', target: 'BWS04', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(Date.now() / 1000).Curr=='Heatwave' ? 10 : 0)},
+        {type: 'max_level_mod', target: 'BWS05', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(Date.now() / 1000).Curr=='Drought' ? 10 : 0)},
+        {type: 'max_level_mod', target: 'BWW04', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(Date.now() / 1000).Curr=='Hail' ? 10 : 0)},
+        {type: 'max_level_mod', target: 'BWW05', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(Date.now() / 1000).Curr=='Blizzard' ? 10 : 0)},
+        {type: 'max_level_mod', target: 'BWB04', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(Date.now() / 1000).Curr=='Thunderstorm' ? 10 : 0)},
+        {type: 'max_level_mod', target: 'BWB05', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(Date.now() / 1000).Curr=='Sandstorm' ? 10 : 0)},
+        {type: 'max_level_mod', target: 'BWF04', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(Date.now() / 1000).Curr=='Mist' ? 10 : 0)},
+        {type: 'max_level_mod', target: 'BWF05', amount: (lvl, getLevel) => (getLevel('BW03') >= 1 && Weather.getWeather(Date.now() / 1000).Curr=='Smog' ? 10 : 0)}
     ], costCurrency: 'clocktime', costFormula: (lvl) => 600, maxLevel: 1 },
     { id: 'BW04', type: 'upgrade', code: 'BW04', name: 'Climate control', coords: [5, -31], reqs: [[5, -29]], borderColor: 'green', desc: 'Boost all weather currencies by 1.05x per level (no cap again)', effects: [
         { type: 'currency_mult', currency: 'solar', formula: (lvl, getLevel, getCurr) => Math.pow(1.05,lvl)},
@@ -2679,7 +2742,7 @@ const CHALLENGE_NODES = [
             Math.pow(1.08,-(getLevel('BWF02')-0.5*Math.max(0,getLevel('BWF02')-20)))*Math.pow(1.08,-(getLevel('BWF03')-0.5*Math.max(0,getLevel('BWF03')-20))/(1+Math.log(Math.max(getCurr('foggy'),1)))) //BWF02 + BWF03 effect (+ foggy special)
         +1), maxLevel: 8 },
     { id: 'BWS04', type: 'upgrade', code: 'BWS04', name: 'Heatwave boosts hail', coords: [3, -31], reqs: [[5, -30]], borderColor: 'green', desc: 'Only levelled during Heatwave (max level 10). Boost wet weather gain by x1.6 per level during hail', effects: [
-        {type: 'currency_mult', currency: 'wet', formula: (lvl) => Weather.getWeather(getTime('BCL03')).Curr=='Hail'
+        {type: 'currency_mult', currency: 'wet', formula: (lvl) => Weather.getWeather(Date.now() / 1000).Curr=='Hail'
             ? Math.pow(1.6,lvl*Math.pow(1.01,-(getLevel('BWW02')-0.5*Math.max(0,getLevel('BWW02')-20)))) //BWW02 effect
             : 1}
         ], costCurrency: 'solar',
@@ -2689,7 +2752,7 @@ const CHALLENGE_NODES = [
             Math.pow(1.08,-(getLevel('BWF02')-0.5*Math.max(0,getLevel('BWF02')-20)))*Math.pow(1.08,-(getLevel('BWF03')-0.5*Math.max(0,getLevel('BWF03')-20))/(1+Math.log(Math.max(getCurr('foggy'),1)))) //BWF02 + BWF03 effect (+ foggy special)
         +1), maxLevel: 0 },
     { id: 'BWS05', type: 'upgrade', code: 'BWS05', name: 'Drought boosts smog', coords: [3, -32], reqs: [[5, -30]], borderColor: 'green', desc: 'Only levelled during Drought (max level 10). Boost foggy weather gain by x1.6 per level during smog', effects: [
-        {type: 'currency_mult', currency: 'foggy', formula: (lvl) => Weather.getWeather(getTime('BCL03')).Curr=='Smog'
+        {type: 'currency_mult', currency: 'foggy', formula: (lvl) => Weather.getWeather(Date.now() / 1000).Curr=='Smog'
             ? Math.pow(1.6,lvl*Math.pow(1.01,-(getLevel('BWW02')-0.5*Math.max(0,getLevel('BWW02')-20)))) //BWW02 effect
             : 1}
         ], costCurrency: 'solar',
@@ -2723,7 +2786,7 @@ const CHALLENGE_NODES = [
             *Math.pow(1.02,(getLevel('BWB02')-0.5*Math.max(0,getLevel('BWB02')-20))*Math.pow(1.08,(getLevel('BWW02')-0.5*Math.max(0,getLevel('BWW02')-20)))*Math.pow(1.08,(getLevel('BWW03')-0.5*Math.max(0,getLevel('BWW03')-20))/(1+Math.log(Math.max(getCurr('wet'),1))))) //BWB02 effect (BWW02 + BWW03 boost, wet special)
         ), maxLevel: 8 },
     { id: 'BWW04', type: 'upgrade', code: 'BWW04', name: 'Hail boosts thunderstorm', coords: [4, -31], reqs: [[5, -30]], borderColor: 'green', desc: 'Only levelled during Hail (max level 10). Boost breezy weather gain by x1.6 per level during thunderstorm', effects: [
-        {type: 'currency_mult', currency: 'breezy', formula: (lvl) => Weather.getWeather(getTime('BCL03')).Curr=='Thunderstorm'
+        {type: 'currency_mult', currency: 'breezy', formula: (lvl) => Weather.getWeather(Date.now() / 1000).Curr=='Thunderstorm'
             ? Math.pow(1.6,lvl)
             : 1}
         ], costCurrency: 'wet',
@@ -2731,7 +2794,7 @@ const CHALLENGE_NODES = [
             *Math.pow(1.02,(getLevel('BWB02')-0.5*Math.max(0,getLevel('BWB02')-20))*Math.pow(1.08,(getLevel('BWW02')-0.5*Math.max(0,getLevel('BWW02')-20)))*Math.pow(1.08,(getLevel('BWW03')-0.5*Math.max(0,getLevel('BWW03')-20))/(1+Math.log(Math.max(getCurr('wet'),1))))) //BWB02 effect (BWW02 + BWW03 boost, wet special)
         ), maxLevel: 0 },
     { id: 'BWW05', type: 'upgrade', code: 'BWW05', name: 'Blizzard boosts drought', coords: [4, -32], reqs: [[5, -30]], borderColor: 'green', desc: 'Only levelled during Blizzard (max level 10). Boost solar weather gain by x1.6 per level during drought', effects: [
-        {type: 'currency_mult', currency: 'solar', formula: (lvl) => Weather.getWeather(getTime('BCL03')).Curr=='Drought'
+        {type: 'currency_mult', currency: 'solar', formula: (lvl) => Weather.getWeather(Date.now() / 1000).Curr=='Drought'
             ? Math.pow(1.6,lvl)
             : 1}
         ], costCurrency: 'wet',
@@ -2776,7 +2839,7 @@ const CHALLENGE_NODES = [
             Math.pow(1.01,(getLevel('BWF02')-0.5*Math.max(0,getLevel('BWF02')-20))) //BWF02 effect
         +1), maxLevel: 8 },
     { id: 'BWB04', type: 'upgrade', code: 'BWB04', name: 'Thunderstorm boosts mist', coords: [6, -31], reqs: [[5, -30]], borderColor: 'green', desc: 'Only levelled during Thunderstorm (max level 10). Boost wet weather gain by x1.6 per level during mist', effects: [
-        {type: 'currency_mult', currency: 'wet', formula: (lvl) => Weather.getWeather(getTime('BCL03')).Curr=='Mist'
+        {type: 'currency_mult', currency: 'wet', formula: (lvl) => Weather.getWeather(Date.now() / 1000).Curr=='Mist'
             ? Math.pow(1.6,lvl*Math.pow(1.08,(getLevel('BWW02')-0.5*Math.max(0,getLevel('BWW02')-20)))*Math.pow(1.08,(getLevel('BWW03')-0.5*Math.max(0,getLevel('BWW03')-20))/(1+Math.log(Math.max(getCurr('wet'),1))))) //BWW02 + BWW03 effect
             : 1}
         ], costCurrency: 'breezy',
@@ -2786,7 +2849,7 @@ const CHALLENGE_NODES = [
             Math.pow(1.01,(getLevel('BWF02')-0.5*Math.max(0,getLevel('BWF02')-20))) //BWF02 effect
         +1), maxLevel: 0 },
     { id: 'BWB05', type: 'upgrade', code: 'BWB05', name: 'Sandstorm boosts blizzard', coords: [6, -32], reqs: [[5, -30]], borderColor: 'green', desc: 'Only levelled during Sandstorm (max level 10). Boost wet weather gain by x1.6 per level during blizzard', effects: [
-        {type: 'currency_mult', currency: 'wet', formula: (lvl) => Weather.getWeather(getTime('BCL03')).Curr=='Blizzard'
+        {type: 'currency_mult', currency: 'wet', formula: (lvl) => Weather.getWeather(Date.now() / 1000).Curr=='Blizzard'
             ? Math.pow(1.6,lvl*Math.pow(1.08,(getLevel('BWW02')-0.5*Math.max(0,getLevel('BWW02')-20)))*Math.pow(1.08,(getLevel('BWW03')-0.5*Math.max(0,getLevel('BWW03')-20))/(1+Math.log(Math.max(getCurr('wet'),1))))) //BWW02 + BWW03 effect
             : 1}
         ], costCurrency: 'breezy',
@@ -2823,7 +2886,7 @@ const CHALLENGE_NODES = [
             /Math.pow(1.2,(getLevel('BWB03')-0.5*Math.max(0,getLevel('BWB03')-20))*Math.pow(1.08,(getLevel('BWW02')-0.5*Math.max(0,getLevel('BWW02')-20)))*Math.pow(1.08,(getLevel('BWW03')-0.5*Math.max(0,getLevel('BWW03')-20))/(1+Math.log(Math.max(getCurr('wet'),1))))/(1+Math.log(Math.max(getCurr('breezy'),1)))) //BWB03 effect (BWW02 + BWW03 boost, breezy special)
         ), maxLevel: 8 },
     { id: 'BWF04', type: 'upgrade', code: 'BWF04', name: 'Mist boosts heatwave', coords: [7, -31], reqs: [[5, -30]], borderColor: 'green', desc: 'Only levelled during Mist (max level 10). Boost solar weather gain by x1.6 per level during heatwave', effects: [
-        {type: 'currency_mult', currency: 'solar', formula: (lvl) => Weather.getWeather(getTime('BCL03')).Curr=='Heatwave'
+        {type: 'currency_mult', currency: 'solar', formula: (lvl) => Weather.getWeather(Date.now() / 1000).Curr=='Heatwave'
             ? Math.pow(1.6,lvl)
             : 1}
         ], costCurrency: 'foggy',
@@ -2832,7 +2895,7 @@ const CHALLENGE_NODES = [
             /Math.pow(1.2,(getLevel('BWB03')-0.5*Math.max(0,getLevel('BWB03')-20))*Math.pow(1.08,(getLevel('BWW02')-0.5*Math.max(0,getLevel('BWW02')-20)))*Math.pow(1.08,(getLevel('BWW03')-0.5*Math.max(0,getLevel('BWW03')-20))/(1+Math.log(Math.max(getCurr('wet'),1))))/(1+Math.log(Math.max(getCurr('breezy'),1)))) //BWB03 effect (BWW02 + BWW03 boost, breezy special)
         ), maxLevel: 0 },
     { id: 'BWF05', type: 'upgrade', code: 'BWF05', name: 'Smog boosts sandstorm', coords: [7, -32], reqs: [[5, -30]], borderColor: 'green', desc: 'Only levelled during Smog (max level 10). Boost breezy weather gain by x1.6 per level during sandstorm', effects: [
-        {type: 'currency_mult', currency: 'breezy', formula: (lvl) => Weather.getWeather(getTime('BCL03')).Curr=='Sandstorm'
+        {type: 'currency_mult', currency: 'breezy', formula: (lvl) => Weather.getWeather(Date.now() / 1000).Curr=='Sandstorm'
             ? Math.pow(1.6,lvl)
             : 1}
         ], costCurrency: 'foggy',
@@ -3027,14 +3090,39 @@ const CHALLENGE_NODES = [
     { id: 'V82', type: 'upgrade', code: 'V82', name: 'pure income', coords: [-37, -52], reqs: [[-37, -51]], borderColor: 'green', desc: '+500 V42 max level per level', effects: [{ type: 'max_level_mod', target: 'V42', amount: (lvl) => 500*lvl }], costCurrency: 'void', costFormula: (lvl) => 3e58+1.5e56*lvl, maxLevel: 20 },
     { id: 'V83', type: 'upgrade', code: 'V83', name: 'extra layer 3', coords: [-36, -51], reqs: [[-37, -51]], borderColor: 'green', desc: '+1 V81 max level per level. inflation :(', effects: [{ type: 'max_level_mod', target: 'V81', amount: (lvl) => lvl }], costCurrency: 'void', costFormula: (lvl) => 1e59+0.5e56*lvl, maxLevel: 40 },
     { id: 'V84', type: 'upgrade', code: 'V84', name: 'add+7.', coords: [-45, -48], reqs: [[-55, -54]], borderColor: 'green', desc: '+lvl^4 void/s.', effects: [{ type: 'base_gain', currency: 'void', formula: (lvl) => lvl*lvl*lvl*lvl }], costCurrency: 'void', costFormula: (lvl) => 1e58*Math.pow(1.3, lvl), maxLevel: 100 },
-    { id: 'V85', type: 'upgrade', code: 'V85', name: 'the classic, modified.', coords: [-45, -47], reqs: [[-45, -48]], borderColor: 'green', desc: 'x1.025 void/s/lvl.', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => Math.pow(1.025, lvl) }], costCurrency: 'void', costFormula: (lvl) => 1e61*Math.pow(2,lvl), maxLevel: 800 },
+    { id: 'V85', type: 'upgrade', code: 'V85', name: 'the classic, modified.', coords: [-45, -47], reqs: [[-45, -48]], borderColor: 'green', desc: 'x1.025 void/s/lvl.', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => Math.pow(1.025, lvl) }], costCurrency: 'void', costFormula: (lvl) => 1e61*Math.pow(2,lvl)/(Math.pow(1+Math.log10(Math.pow(getTime('V91'), 0.75+0.25*getLevel('V91'))*getLevel('V91')+1),2+0.1*getLevel('V91'))), maxLevel: 800 },
     { id: 'V86', type: 'upgrade', code: 'V86', name: 'the inflation (not really).', coords: [-44, -47], reqs: [[-45, -47]], borderColor: 'green', desc: 'multiply void based on upgrade time.', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => Math.pow(1+0.25*Math.log(5*(lvl>=1)*getTime('V86')+1), 1.5) }], costCurrency: 'void', costFormula: (lvl) => 2.5e62, maxLevel: 1 },
+    { id: 'V87', type: 'upgrade', code: 'V87', name: 'the upgrade', coords: [-49, -51], reqs: [[-55, -54]], borderColor: 'green', desc: 'x2^cubedsqrt(lvl) void/s.', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => Math.pow(2, Math.pow(lvl, 1/3)) }], costCurrency: 'void', costFormula: (lvl) => 1e65*Math.pow(2, Math.pow(lvl, 0.45))/(Math.pow(1.25, Math.pow(getLevel('V88'), 2/3))), maxLevel: 1728 },
+    { id: 'V88', type: 'upgrade', code: 'V88', name: 'the upgrade cost reducer', coords: [-49, -52], reqs: [[-49, -51]], borderColor: 'green', desc: 'reduce V87s cost per level.', effects: [{ type: 'display', currency: 'void', formula: (lvl) => '/'+formatNum(Math.pow(1.25, Math.pow(lvl, 2/3)))+' to cost' }], costCurrency: 'void', costFormula: (lvl) => 5e67*Math.pow(1.25, Math.pow(lvl, 0.625))/(Math.pow(2.5, Math.pow(getLevel('V89'), 2/3))), maxLevel: 512 },
+    { id: 'V89', type: 'upgrade', code: 'V89', name: 'the upgrade cost reducer cost reducer', coords: [-48, -52], reqs: [[-49, -52]], borderColor: 'green', desc: 'reduce V88s cost per level by quite a bit.', effects: [{ type: 'display', currency: 'void', formula: (lvl) => '/'+formatNum(Math.pow(2.5, Math.pow(lvl, 2/3)))+' to cost' }], costCurrency: 'void', costFormula: (lvl) => 1.4e68*Math.pow(2.1, Math.pow(lvl, 0.625))/(Math.pow(25, Math.pow(getLevel('V90'), 2/3))), maxLevel: 64 },
+    { id: 'V90', type: 'upgrade', code: 'V90', name: 'the upgrade (cost reducer)3', coords: [-48, -53], reqs: [[-48, -52]], borderColor: 'green', desc: 'reduce V89s cost per level by a lot.', effects: [{ type: 'display', currency: 'void', formula: (lvl) => '/'+formatNum(Math.pow(25, Math.pow(lvl, 2/3)))+' to cost' }], costCurrency: 'void', costFormula: (lvl) => 5e68*Math.pow(2.5, Math.pow(lvl, 0.625)), maxLevel: 27 },
+    { id: 'V91', type: 'upgrade', code: 'V91', name: 'the dynamic cost reducer!', coords: [-47, -53], reqs: [[-48, -53]], borderColor: 'green', desc: 'reduce V85 cost based on time. [more tickspeed on later levels, reset tick time on level up]', effects: [{ type: 'display', currency: 'void', formula: (lvl) => '/'+formatNum(Math.pow(1+Math.log10(Math.pow(getTime('V91'), 0.75+0.25*lvl)*lvl+1),2+0.1*lvl))+' to cost, time calculated = '+formatNum(Math.pow(getTime('V91'), 0.75+0.25*lvl)*lvl)+'s' }], costCurrency: 'void', costFormula: (lvl) => 1e69*Math.pow(5, Math.pow(lvl, 0.8)), maxLevel: 20 },
+    { id: 'V92', type: 'upgrade', code: 'V92', name: 'i ran out of names', coords: [-46, -53], reqs: [[-47, -53]], borderColor: 'green', desc: 'x12 void', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => 12 }], costCurrency: 'void', costFormula: (lvl) => 1e73, maxLevel: 1 },
+    { id: 'V93', type: 'upgrade', code: 'V93', name: 'inflation time', coords: [-45, -53], reqs: [[-46, -53]], borderColor: 'green', desc: 'x18 void', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => 18 }], costCurrency: 'void', costFormula: (lvl) => 8e74, maxLevel: 1 },
+    { id: 'V94', type: 'upgrade', code: 'V94', name: 'inflation time', coords: [-44, -53], reqs: [[-45, -53]], borderColor: 'green', desc: 'x27 void', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => 27 }], costCurrency: 'void', costFormula: (lvl) => 1e77, maxLevel: 1 },
+    { id: 'V95', type: 'upgrade', code: 'V95', name: 'how should i call this formula?', coords: [-45, -54], reqs: [[-45, -53]], borderColor: 'green', desc: 'boost void with a pretty nice formula', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => Math.pow(10, Math.floor(lvl/10))*Math.pow(10, 0.01*Math.pow(lvl-Math.floor(lvl/10)*10, 2)) }], costCurrency: 'void', costFormula: (lvl) => 5e78*Math.pow(1.32+0.00375*lvl, lvl), maxLevel: 100 },
+    { id: 'V96', type: 'upgrade', code: 'V96', name: 'i thought it stops when all the twos in the factor became the threes!', coords: [-44, -54], reqs: [[-45, -54]], borderColor: 'green', desc: 'x40.5 void', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => 40.5 }], costCurrency: 'void', costFormula: (lvl) => 5e81, maxLevel: 1 },
+    { id: 'V97', type: 'upgrade', code: 'V97', name: 'ah finally', coords: [-44, -55], reqs: [[-44, -54]], borderColor: 'green', desc: 'got this down one factor! also uses all your void.', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => 8 }], costCurrency: 'void', costFormula: (lvl) => Math.max(1e87, getCurr('void')), maxLevel: 1 },
+    { id: 'V98', type: 'upgrade', code: 'V98', name: 'one last push', coords: [-45, -55], reqs: [[-44, -55]], borderColor: 'green', desc: 'x10 void', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => 10 }], costCurrency: 'void', costFormula: (lvl) => 2.5e97, maxLevel: 1 },
+    { id: 'V99', type: 'upgrade', code: 'V99', name: 'something new again', coords: [-46, -55], reqs: [[-45, -55]], borderColor: 'green', desc: 'unlock a new upgrade about V01. also x1.25 void', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => 1.25 }], costCurrency: 'void', costFormula: (lvl) => 1e100, maxLevel: 1 },
+    { id: 'V100', type: 'upgrade', code: 'V100', name: 'FINALLY', coords: [-51, -50], reqs: [[-46, -55]], borderColor: 'green', desc: 'unlock a reset layer [wip] and x1.5 void', effects: [{ type: 'currency_mult', currency: 'void', formula: (lvl) => 1.5 }], costCurrency: 'void', costFormula: (lvl) => 2.5e102, maxLevel: 1 },
     
     
             ];
         // Push challenge nodes into TREE_NODES
         if (typeof CHALLENGE_NODES !== 'undefined' && CHALLENGE_NODES.length > 0) {
             CHALLENGE_NODES.forEach(n => TREE_NODES.push(n));
+        }
+        // Keep the first definition for each ID so duplicate data entries cannot override
+        // the canonical node in the lookup maps (BCL03 had a duplicate display-only entry).
+        const seenNodeIds = new Set();
+        for (let i = 0; i < TREE_NODES.length; i++) {
+            if (seenNodeIds.has(TREE_NODES[i].id)) {
+                TREE_NODES.splice(i, 1);
+                i--;
+            } else {
+                seenNodeIds.add(TREE_NODES[i].id);
+            }
         }
         // ==================== HELPER FUNCTIONS ====================
         let _maxLevelCache = {};
@@ -3336,6 +3424,26 @@ function wrapText(text, maxWidth, fontSize) {
                 const gain = getEffectiveResetGain(node);
                 canAfford = !resetDisabled && gain > 0;
                 progressPct = canAfford ? 100 : 0;
+                if (hovered) { //when hovered make the border of all resetted nodes red and have red arrows pointing to them
+                    // console.log(getResettedCoordsList(node)); //verifying what the output is
+                    //btw the output is a list sort of like this:
+                    //[{coords: [0, 4], id: "B01", type: "id"}]
+                    getResettedCoordsList(node).forEach(resettedNode => {
+                        if (!isNodeUnlocked(NODE_MAP.get(resettedNode.id))) {
+                            return; //skip if the resetted node is not unlocked
+                        }
+                        const resettedNodeObj = COORD_MAP.get(`${resettedNode.coords[0]},${resettedNode.coords[1]}`);
+                        if (resettedNodeObj) {
+                            const resettedPosX = resettedNodeObj.coords[0] * NODE_GAP - (NODE_SIZE * (resettedNodeObj.width || 1)) / 2 -1;
+                            const resettedPosY = -resettedNodeObj.coords[1] * NODE_GAP - (NODE_SIZE * (resettedNodeObj.height || 1)) / 2 -1;
+                            const resettedWidth = NODE_SIZE * (resettedNodeObj.width || 1) +2;
+                            const resettedHeight = NODE_SIZE * (resettedNodeObj.height || 1) +2;
+                            ctx.strokeStyle = gameState.resetIndicatorColor || '#ef4444';
+                            ctx.lineWidth = 3;
+                            ctx.strokeRect(resettedPosX, resettedPosY, resettedWidth, resettedHeight);
+                        }
+                    });
+                }
             }
             
             // Draw background
@@ -3471,6 +3579,25 @@ if (gameState.showEffects) {
                             ctx.fillText(line, posX + padding, bottomY + 10 + i * 8);
                         });
                     }
+                }
+                // Effects of type Visual
+                if (node.effects && node.effects.some(eff => eff.type === 'visual')) {
+                    const rect = (id) => {
+                        const n = NODE_MAP.get(id);
+                        const w = NODE_SIZE * (n.width || 1);
+                        const h = NODE_SIZE * (n.height || 1);
+                        return { x: n.coords[0] * NODE_GAP - w / 2, y: -n.coords[1] * NODE_GAP - h / 2, w, h };
+                    };
+                    node.effects.filter(eff => eff.type === 'visual').forEach(eff => {
+                        if (
+                            (eff.minLevel === undefined || getLevel(node.id) >= eff.minLevel) &&
+                            (hovered || eff.needHovered === false || eff.needHovered === undefined) 
+                        ) {
+                            ctx.save();
+                            eff.visual(eff.args);
+                            ctx.restore();
+                        }
+                    });
                 }
                 
                 // Cost (right)
@@ -3696,7 +3823,67 @@ function drawDepthBackground(vw, vh) {
     ctx.globalAlpha = 1;
 }
 
-function draw() {
+        // Reverse prerequisite index: coords -> [nodes that require this coords]
+let _unlockIndex = null;
+function buildUnlockIndex() {
+    _unlockIndex = new Map();
+    TREE_NODES.forEach(node => {
+        if (!node.reqs) return;
+        for (const [x, y] of node.reqs) {
+            const key = `${x},${y}`;
+            if (!_unlockIndex.has(key)) _unlockIndex.set(key, []);
+            _unlockIndex.get(key).push(node);
+        }
+    });
+}
+        // Show which upgrades the hovered node UNLOCKS (reverse prerequisite lookup).
+// Show which upgrades the hovered node UNLOCKS (reverse prerequisite lookup).
+// Only targets that are currently unlocked (visible) get a link/outline.
+function drawPurchasedUpgradeLinks() {
+    const node = hoveredNode ? NODE_MAP.get(hoveredNode) : null;
+    if (gameState.showUpgradeLinks === false || !node || node.type !== 'upgrade' ||
+        node.disableUpgradeLinks) return;
+
+    if (!_unlockIndex) buildUnlockIndex();
+    const unlocked = _unlockIndex.get(`${node.coords[0]},${node.coords[1]}`);
+    if (!unlocked || unlocked.length === 0) return;
+
+    ctx.save();
+    ctx.strokeStyle = gameState.upgradeLinkColor || '#facc15';
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 5]);
+    ctx.lineDashOffset = -(performance.now() / 40) % 26;
+    const fromX = node.coords[0] * NODE_GAP;
+    const fromY = -node.coords[1] * NODE_GAP;
+    const sourceW = NODE_SIZE * (node.width || 1);
+    const sourceH = NODE_SIZE * (node.height || 1);
+    for (const target of unlocked) {
+        // Skip targets that are still hidden on the tree (their prereqs aren't met yet).
+        if (!isNodeUnlocked(target)) continue;
+        const toX = target.coords[0] * NODE_GAP;
+        const toY = -target.coords[1] * NODE_GAP;
+        const dx = toX - fromX;
+        const dy = toY - fromY;
+        const w = NODE_SIZE * (target.width || 1);
+        const h = NODE_SIZE * (target.height || 1);
+        const edgeT = (halfW, halfH) => Math.min(
+            dx !== 0 ? halfW / Math.abs(dx) : Infinity,
+            dy !== 0 ? halfH / Math.abs(dy) : Infinity
+        );
+        const sourceT = edgeT(sourceW / 2, sourceH / 2);
+        const targetT = edgeT(w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(fromX + dx * sourceT, fromY + dy * sourceT);
+        ctx.lineTo(toX - dx * targetT, toY - dy * targetT);
+        ctx.stroke();
+        ctx.strokeRect(toX - w / 2 - 2, toY - h / 2 - 2, w + 4, h + 4);
+    }
+    ctx.restore();
+}
+
+
+        function draw() {
     try {
             const vw = viewportEl.clientWidth;
             const vh = viewportEl.clientHeight;
@@ -3737,6 +3924,7 @@ function draw() {
                 }
                 drawNode(node, hoveredNode === node.id);
             }
+            drawPurchasedUpgradeLinks();
             
             ctx.restore();
         } catch(e) { console.warn('draw error:', e); }
@@ -3981,6 +4169,17 @@ function buyUpgrade(nodeId, isAutomated = false, isFree = false) {
                         playSound('buy');
                     }
                 }
+                //trigger effects that are triggered on purchase
+                if (node.effects) {
+                    node.effects.forEach(eff => {
+                        if (eff.type === 'event') {
+                            for (let iter = 0; iter < bought; iter++) {
+                                const lvl = getLevel(node.id);
+                                eff.events(lvl, getLevel, getCurr, getUpgradeTime);
+                            }
+                        }
+                    });
+                }
                 requestCanvasRedraw();
                 return true;
             }
@@ -4207,7 +4406,7 @@ function addCurrencyToOrder(currKey) {
         }
         // ==================== UI RENDERING ====================
         const currencyBarCache = new Map();
-        
+
         function getResettedCoordsList(node) {
             const list = node.resettedCoords || [];
             const result = [];
@@ -4481,11 +4680,14 @@ function renderCurrencyBar() {
         activeResetNode = null;
         return;
     }
+    // Calculate the reward from the pre-reset state, then apply the reset before awarding it.
+    // This keeps the reset reward when its currency is also among resetCurrencies (e.g. omega gambling).
     const gain = getEffectiveResetGain(node);
     if (gain <= 0) { playSound('fail');
         document.getElementById('reset-modal').classList.add('hidden'); return; }
     // Save BEFORE reset in case something goes wrong
     try { saveGame(); } catch(e) {}
+    resetNodeLevels(node);
     gameState.currencies[node.targetCurrency] = (gameState.currencies[node.targetCurrency] || 0) + gain;
     if (!gameState.discoveredCurrencies.includes(node.targetCurrency)) { 
         gameState.discoveredCurrencies.push(node.targetCurrency);
@@ -4495,7 +4697,6 @@ function renderCurrencyBar() {
         // Un-hide when currency is earned from a reset, but only if user didn't manually hide it
         gameState.hiddenCurrencies = gameState.hiddenCurrencies.filter(k => k !== node.targetCurrency);
     }
-    resetNodeLevels(node);
     needsNodeUpdate = true;
     clearCaches(true);
     playSound('reset');
@@ -4559,7 +4760,7 @@ document.getElementById('btn-scroll-lock').onclick = () => {
             localStorage.removeItem(SAVE_BACKUP_KEY);
             gameState = { _fresh: true, currencies: { P: 0, PR: 0, QT: 0, T: 0, D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0, D7: 0, D8: 0 }, discoveredCurrencies: ['P'], currencyOrder: ['P'],
                 hiddenCurrencies: [], levels: {}, upgradeTimes: {}, unlockedDecorations: [], camera: { panX: 0, panY: 0,
-                    scale: 1 }, soundMuted: false, showEffects: true, buyMode: 1, skipResetConfirm: {},
+                    scale: 1 }, soundMuted: false, showEffects: true, showUpgradeLinks: true, upgradeLinkColor: '#facc15', resetIndicatorColor: '#ef4444', buyMode: 1, skipResetConfirm: {},
                 paused: false, offlineTimestamp: Date.now(), notation: 'standard', announcedUpgrades: {}, _localUpgradeDone: false, firstUpgradeNotified: false, };
             panX = 0;
             panY = 0;
@@ -4567,7 +4768,9 @@ document.getElementById('btn-scroll-lock').onclick = () => {
             currencyFontSize = 11;
 gameState.currencyFontSize = 11;
 document.getElementById('font-size-label').textContent = 11;
+document.getElementById('upgrade-links-mode-label').textContent = 'UPGRADE LINKS: ON';
 currentNotation = 'standard';
+syncVisualColorControls();
 applyNotation('standard');
             // Clear local upgrade counter so fresh start can send Discord notification
             setLocalCounter(0);
@@ -4857,10 +5060,38 @@ if (document.readyState === 'loading') {
     setupHotkeyListeners();
     renderTeleportRows();
 }
+        function syncVisualColorControls() {
+            const linkInput = document.getElementById('upgrade-link-color');
+            const resetInput = document.getElementById('reset-indicator-color');
+            if (linkInput) linkInput.value = gameState.upgradeLinkColor || '#facc15';
+            if (resetInput) resetInput.value = gameState.resetIndicatorColor || '#ef4444';
+        }
+
+        const upgradeLinkColorInput = document.getElementById('upgrade-link-color');
+        upgradeLinkColorInput.addEventListener('input', () => {
+            gameState.upgradeLinkColor = upgradeLinkColorInput.value;
+            requestCanvasRedraw(true);
+        });
+        upgradeLinkColorInput.addEventListener('change', saveGame);
+
+        const resetIndicatorColorInput = document.getElementById('reset-indicator-color');
+        resetIndicatorColorInput.addEventListener('input', () => {
+            gameState.resetIndicatorColor = resetIndicatorColorInput.value;
+            requestCanvasRedraw(true);
+        });
+        resetIndicatorColorInput.addEventListener('change', saveGame);
+
         document.getElementById('btn-toggle-effects').onclick = () => {
             gameState.showEffects = !gameState.showEffects;
             document.getElementById('effects-mode-label').textContent = `EFFECTS: ${gameState.showEffects?'ON':'OFF'}`;
             requestCanvasRedraw(true);
+            playSound('buy');
+        };
+        document.getElementById('btn-toggle-upgrade-links').onclick = () => {
+            gameState.showUpgradeLinks = gameState.showUpgradeLinks === false;
+            document.getElementById('upgrade-links-mode-label').textContent = `UPGRADE LINKS: ${gameState.showUpgradeLinks ? 'ON' : 'OFF'}`;
+            requestCanvasRedraw(true);
+            saveGame();
             playSound('buy');
         };
         document.getElementById('btn-recenter').onclick = () => { panX = 0;
@@ -4900,6 +5131,9 @@ if (document.readyState === 'loading') {
                             throw new Error('Missing currencies');
                         }
                         Object.assign(gameState, data);
+                        syncVisualColorControls();
+                        if (gameState.showUpgradeLinks === undefined) gameState.showUpgradeLinks = true;
+                        document.getElementById('upgrade-links-mode-label').textContent = `UPGRADE LINKS: ${gameState.showUpgradeLinks ? 'ON' : 'OFF'}`;
                         if (!gameState.hiddenCurrencies) gameState.hiddenCurrencies = [];
                         if (!gameState.unlockedDecorations) gameState.unlockedDecorations = [];
                         if (!gameState.skipResetConfirm) gameState.skipResetConfirm = {};
@@ -5027,6 +5261,10 @@ document.getElementById('btn-font-up').onclick = (e) => {
             mouseMoved = false;
 
         function getNodeAtScreen(x, y) {
+            // Pointer events use viewport coordinates; convert page coordinates before hit-testing.
+            const rect = viewportEl.getBoundingClientRect();
+            x -= rect.left;
+            y -= rect.top;
             const vw = viewportEl.clientWidth / 2;
             const vh = viewportEl.clientHeight / 2;
             const worldX = (x - vw - panX) / scale;
@@ -6468,6 +6706,9 @@ window.updateNewsMessageCount = updateNewsMessageCount;
         window.onload = () => {
             try {
                 loadGame();
+                syncVisualColorControls();
+                if (gameState.showUpgradeLinks === undefined) gameState.showUpgradeLinks = true;
+                document.getElementById('upgrade-links-mode-label').textContent = `UPGRADE LINKS: ${gameState.showUpgradeLinks ? 'ON' : 'OFF'}`;
                 if (!gameState.announcedUpgrades || typeof gameState.announcedUpgrades !== 'object') {
             gameState.announcedUpgrades = {};
         }
@@ -6826,7 +7067,8 @@ window.notifyUpgradePurchased = function(nodeId) {
                     `has bought upgrade **${escapeDiscord(upgCode)}**`,
                     `- ${escapeDiscord(upgName)}`,
                     `(${escapeDiscord(currencyName)})`,
-                    '<@&1548200913242693714>'
+                    `<@&1548200913242693714>`,
+                    '<@1380063637225472043>'
                 ].join(' ')
             };
 
@@ -6996,6 +7238,7 @@ window.notifyUpgradePurchased = function(nodeId) {
     <script src="i18n/nodes/14.js"></script>
     <script src="i18n/nodes/15.js"></script>
     <script src="i18n/nodes/16.js"></script>
+    <script src="i18n/nodes/17.js"></script>
     <script src="i18n/i18n.js"></script>
 
     </body>

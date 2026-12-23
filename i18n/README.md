@@ -26,7 +26,7 @@ zh-offline.html       ← 本地版（vendor），已 gitignore
 i18n/
   i18n.js             ← 运行时引擎（DOM + canvas + 数据层翻译）
   zh-CN.js            ← 界面/货币/规则
-  nodes/01..16.js     ← 节点、新闻、底板标题、系统提示、挑战描述等分片词条
+  nodes/01..17.js     ← 节点、新闻、底板标题、系统提示、挑战描述等分片词条
 tools/
   build-zh.mjs        ← index.html → 上述两份
   extract-strings.mjs ← 扫描缺译（UI + 节点 + 装饰文本 + getInfoText + showToast）
@@ -161,16 +161,18 @@ npm i -D playwright && npx playwright install msedge
 ## 当前进度
 
 - 界面外壳（设置面板、HUD、弹窗、货币名、记数法、标题）：**100%**
-- 升级树节点：**1048 / 1048**
+- 升级树节点：**1094 / 1094**
 - 新闻栏消息：**69 / 69**（7 个分组）
-- 底板标题（canvas 大字）+ 装饰文本 + 信息节点提示：**99 / 99**
-- 运行时拼接的文案：离线结算弹窗、`EXECUTE xxx`、`Buy xN` 等用 `__I18N_RULES__` 覆盖
+- 底板标题（canvas 大字）+ 装饰文本 + 信息节点提示：**101 / 101**
+- 运行时拼接的文案：离线结算弹窗、`EXECUTE xxx`、`Buy xN`、打地鼠/法力/虚空/Omega 效果摘要等用 `__I18N_RULES__` 覆盖
 
-词条按层分片存放在 `i18n/nodes/01.js` … `16.js`，由 `build-zh.mjs` 自动按文件名顺序注入，新增分片文件即可，不必改构建脚本。
+词条按层分片存放在 `i18n/nodes/01.js` … `17.js`，由 `build-zh.mjs` 自动按文件名顺序注入，新增分片文件即可，不必改构建脚本。
 
 > 12–15 号分片是补漏用的。这些文案都不属于"节点行"：底板标题写在 `{ type:'text', text:'...' }`、提示文案写在 `getInfoText` 模板里、系统弹条写在 `showToast('...')` 里、挑战节点描述写在 `id` 的下一行、效果条目描述嵌在 `rewards` / `challengeEffects` 数组里，还有直接赋给 `textContent` 的三元表达式。现在这些来源都已纳入 `extract-strings.mjs`——节点改为按花括号配对整块解析、只取深度 1 的字段，所以跨行和嵌套都不会再漏。
 >
 > 16 号分片对应上游 2026-11 的新增板块：灰色扩展 CGR10–16、洋红 / 法力 CM01–10 与 CMN01–03、黄色扩展 CY19–25、托帕石扩展 CGL22–25、欧米伽赌博 BTW01–07，以及底板 XI 和 3 块新底板装饰。
+>
+> 17 号分片对应上游 2026-12 的新增内容：洋红 / 法力扩展 CM11–14 / CMN04、打地鼠底板 BWAM01–13 与 BWAMU01–12（新货币 Moles「鼹鼠」）、底板 XII、Omega 按钮 BTW08–09、虚空线 V87–100，以及升级连线 / 重置高亮配色 UI。
 
 ## 新闻栏为什么要单独处理
 
