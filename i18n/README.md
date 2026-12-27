@@ -26,7 +26,7 @@ zh-offline.html       ← 本地版（vendor），已 gitignore
 i18n/
   i18n.js             ← 运行时引擎（DOM + canvas + 数据层翻译）
   zh-CN.js            ← 界面/货币/规则
-  nodes/01..17.js     ← 节点、新闻、底板标题、系统提示、挑战描述等分片词条
+  nodes/01..18.js     ← 节点、新闻、底板标题、系统提示、挑战描述等分片词条
 tools/
   build-zh.mjs        ← index.html → 上述两份
   extract-strings.mjs ← 扫描缺译（UI + 节点 + 装饰文本 + getInfoText + showToast）
@@ -161,9 +161,9 @@ npm i -D playwright && npx playwright install msedge
 ## 当前进度
 
 - 界面外壳（设置面板、HUD、弹窗、货币名、记数法、标题）：**100%**
-- 升级树节点：**1094 / 1094**
+- 升级树节点：**1132 / 1132**
 - 新闻栏消息：**69 / 69**（7 个分组）
-- 底板标题（canvas 大字）+ 装饰文本 + 信息节点提示：**101 / 101**
+- 底板标题（canvas 大字）+ 装饰文本 + 信息节点提示：**102 / 102**
 - 运行时拼接的文案：离线结算弹窗、`EXECUTE xxx`、`Buy xN`、打地鼠/法力/虚空/Omega 效果摘要等用 `__I18N_RULES__` 覆盖
 
 词条按层分片存放在 `i18n/nodes/01.js` … `17.js`，由 `build-zh.mjs` 自动按文件名顺序注入，新增分片文件即可，不必改构建脚本。
@@ -173,6 +173,8 @@ npm i -D playwright && npx playwright install msedge
 > 16 号分片对应上游 2026-11 的新增板块：灰色扩展 CGR10–16、洋红 / 法力 CM01–10 与 CMN01–03、黄色扩展 CY19–25、托帕石扩展 CGL22–25、欧米伽赌博 BTW01–07，以及底板 XI 和 3 块新底板装饰。
 >
 > 17 号分片对应上游 2026-12 的新增内容：洋红 / 法力扩展 CM11–14 / CMN04、打地鼠底板 BWAM01–13 与 BWAMU01–12（新货币 Moles「鼹鼠」）、底板 XII、Omega 按钮 BTW08–09、虚空线 V87–100，以及升级连线 / 重置高亮配色 UI。
+>
+> 18 号分片对应上游 2026-12-27 圣诞版：洋红 / 法力 CM15–25 与 CMN05、圣诞底板（礼物线 BS01–05、煤炭线 BG01–05、增益线 BCS01–05 / BCG01–05、交汇线 BCT01–05）、底板 XIII，新增货币 Toys / Coal / Presents / presnots / piness / Christmas（玩具 / 煤炭 / 礼物 / 赃礼 / 松悦 / 圣诞），以及 BWB04「雾天收益」描述更新。
 
 ## 新闻栏为什么要单独处理
 

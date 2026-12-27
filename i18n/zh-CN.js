@@ -410,8 +410,10 @@ window.__I18N_RULES__ = [
     [/^Left "(.+?)" challenge$/, '已离开挑战「$1」'],
     [/^"(.+?)" completed! \((\d+)\/(\d+)\)$/, '已完成「$1」！($2/$3)'],
     [/^⚠️ Max (.+)$/, '⚠️ 最多 $1'],
-    // 效果摘要里的等级上限：`+5 MAX`
-    [/^([+\-][\d.,A-Za-z]+) MAX$/, '$1 上限'],
+    // 效果摘要里的等级上限：`+5 MAX`；上游负数上限会拼成 `+-1 MAX`，规范成 `-1 上限`
+    [/^([+\-]+)([\d.,A-Za-z]+) MAX$/, function (m) {
+        return (m[1] === '+-' ? '-' : m[1]) + m[2] + ' 上限';
+    }],
     // 成本标签里数值达上限（Infinity → formatNum 包装成「已达上限」）再拼货币 id：
     // `已达上限 cyan` → `已达上限 青`（单字，与成本标签省宽度一致）
     [/^已达上限 ([A-Za-z][A-Za-z0-9_]{2,})$/, function (m) {
@@ -458,7 +460,7 @@ window.__I18N_RULES__ = [
      *   "Time: Day, +1, +0"  "+5% chance per tick up to 10"  "12 seconds -> /5"  "3s left"
      * 因为是拼接产物，固定词条对不上，只能在这里逐段替换。必须放在规则表最后，避免抢先命中。 */
     [
-        /(seconds|% chance|void consumed|max power|max customers|max stars|max boost|Time left|Effect time|s left|luck|cost| raw|AUTO|Time: (?:Day|Dusk|Night|Dawn)|another -|apology accepted|never forgive|yay!|get: |\(WIP\)|<- new content|to min random|to V77s boost|Go outside|Open a weather forecast|Whack for|Eternally whackable|Single whacks only|Multiplication whackable|effect duration|condition now|on claim|appearance chance|hide time|moles on whack|->|\d+s\b|\/lvl\b)/,
+        /(seconds|% chance|void consumed|max power|max customers|max stars|max boost|Time left|Effect time|s left|luck|cost| raw|AUTO|Time: (?:Day|Dusk|Night|Dawn)|another -|apology accepted|never forgive|yay!|get: |\(WIP\)|<- new content|to min random|to V77s boost|Go outside|Open a weather forecast|Whack for|Eternally whackable|Single whacks only|Multiplication whackable|effect duration|condition now|on claim|appearance chance|hide time|moles on whack|to CMN05s cooldown|to CM17's cost|CM18's effect|self pow|slower|good job|->|\d+s\b|\/lvl\b)/,
         function (m) {
             return m.input
                 .replace(/^Time: (Day|Dusk|Night|Dawn)/, function (x, k) {
@@ -497,7 +499,9 @@ window.__I18N_RULES__ = [
                 .replace(/ to min random\(\)/, ' 至随机下限')
                 .replace(/ to V77s boost additionally/, '，额外增幅 V77')
                 .replace(/Go outside to see the weather/, '出门看看天气')
-                .replace(/([+\-][\d.,A-Za-z]+) MAX/g, '$1 上限')
+                .replace(/([+\-]+)([\d.,A-Za-z]+) MAX/g, function (x, sign, num) {
+                    return (sign === '+-' ? '-' : sign) + num + ' 上限';
+                })
                 .replace(/Open a weather forecast app lol/, '先开个天气 App 看看吧 lol')
                 // 效果摘要里的单位词：+0 raw（原始产量）、AUTO（自动化）、+0 MAX（等级上限）
                 .replace(/([+\-]?[\d.,]+(?:[eE][+\-]?\d+)?[A-Za-z]?) raw\b/g, '$1 原始')
@@ -525,6 +529,13 @@ window.__I18N_RULES__ = [
                 .replace(/^\/([\d.,A-Za-z]+) to cost, time calculated = ([\d.,A-Za-z]+)s$/, '成本 /$1，计时 = $2 秒')
                 .replace(/^\/([\d.,A-Za-z]+) to cost$/, '成本 /$1')
                 .replace(/gain is ([\d.,A-Za-z]+) on claim, ([\d.,A-Za-z]+) cooldown/g, '领取获得 $1，冷却 $2 秒')
+                /* ---- 2026-12-27 圣诞版新增摘要 ---- */
+                .replace(/^\^(\S+) CM18's effect\.$/, 'CM18 效果 ^$1。')
+                .replace(/^\^(\S+) to CM17's cost\.$/, 'CM17 成本 ^$1。')
+                .replace(/^\/(\S+) to CMN05s cooldown\.$/, 'CMN05 冷却 /$1。')
+                .replace(/^self pow ([\d.]+) (?:->|→) ([\d.]+)$/, '自身指数 $1 → $2')
+                .replace(/^decay 10x slower\.$/, '衰减慢 10 倍。')
+                .replace(/^good job!$/, '干得好！')
                 .replace(/<- new content/, '← 新内容')
                 .replace(/another -/, '另一个 -')
                 .replace(/apology accepted/, '接受道歉')
